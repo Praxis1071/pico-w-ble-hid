@@ -6,8 +6,8 @@
  * BLE HOGP keyboard for Raspberry Pi Pico W (RP2040/CYW43439).
  * Uses Raspberry Pi Pico SDK + BTstack, including flash-backed bonding.
  *
- * Keyboard reports are user-triggered through USB CDC. USB HID is not implemented.
- * Wi-Fi control panel support is planned for a later development stage.
+ * Keyboard reports are user-triggered through USB CDC or the local Wi-Fi panel.
+ * USB HID is not implemented; both control paths share the BLE HID queue.
  */
 
 #include <stdbool.h>
