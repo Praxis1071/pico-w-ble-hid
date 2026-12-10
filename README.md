@@ -59,7 +59,7 @@ Ayrıntılar: [Kurulum belgesi](docs/INSTALLATION.md).
 
 ## Geliştirme ve test durumu
 
-Firmware kaynakları ve otomatik derleme iş akışı depoya eklendi. Ancak GitHub Actions derlemesi ve gerçek Pico W/BlueZ testleri tamamlanmadan firmware çalışıyor veya kararlı kabul edilmeyecek. Gerçek donanım testi son aşamadır.
+Firmware GitHub Actions üzerinde başarıyla derlendi; kurulum scriptinin sözdizimi ve kaynak sözleşmesi testleri de geçti. Bu, kaynak kodunun Pico W UF2 olarak derlenebildiğini doğrular; gerçek Pico W/BlueZ davranışını kanıtlamaz. Pairing, bonding, HID tuşları ve reconnect testleri gerçek donanımda hâlâ bekliyor. Bu testler tamamlanmadan firmware kararlı ilan edilmeyecek.
 
 ## Belgeler
 
