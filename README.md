@@ -22,7 +22,7 @@ BLE klavye tek çıkıştır. USB üzerinden klavye emülasyonu yapılmaz. USB t
 - Gizli otomasyon, otomatik makro veya hedefte komut çalıştırma özelliği bulunmaz.
 - BLE bağlantısı şifreli değilse veya HID rapor kanalı hazır değilse tuş gönderilmemelidir.
 
-> **Geliştirme durumu:** USB Serial komutları ve bilgisayar tarafı `picoctl` terminal aracı eklendi. Wi-Fi web paneli henüz geliştirme aşamasındadır. Ayrıntı: [Mimari ve yol haritası](docs/ARCHITECTURE.md).
+> **Geliştirme durumu:** USB Serial komutları, `picoctl` terminal aracı ve hafif Wi-Fi web paneli firmware'e eklendi. BLE + Wi-Fi birlikte çalışma gerçek Pico W üzerinde ayrıca doğrulanmalıdır.
 
 ## Gerekenler
 
@@ -90,6 +90,19 @@ Araç Python sanal ortamını `.venv/` içinde tutar; sistem Python paketlerini 
 3. Eşleştirme isteğini bilgisayarından onayla.
 
 **Tuş gönderimi için USB Serial komutu gerekir.** Bağlantı veya eşleştirme kendi başına tuş göndermez. Seri kullanım: [USB Serial komutları](docs/TESTING.md#usb-serial-komutları).
+
+## Wi-Fi web paneli
+
+Firmware başladıktan sonra telefonunu veya bilgisayarını şu ağa bağla:
+
+- **SSID:** `PicoW-BLE-HID`
+- **Wi-Fi WPA2 parolası:** `pico-w-setup`
+- **Panel adresi:** `http://192.168.4.1/`
+- **Panel parolası:** `1453`
+
+Wi-Fi parolası ile panel parolası farklıdır. Panel parolası her API isteğinde doğrulanır; tarayıcıda kalıcı olarak saklanmaz. Web paneli yalnızca küçük gömülü HTML/CSS/JavaScript kullanır, harici kütüphane veya internet bağlantısı gerektirmez. Metin ve temel tuşlar açık kullanıcı eylemiyle gönderilir.
+
+Bu değerler herkese açık kaynakta yer aldığı için üretim güvenliği sağlamaz. Kendi kullanımında `firmware/web_server.c` içindeki `AP_PASSWORD` ve `WEB_PASSWORD` sabitlerini değiştir.
 
 ## Sorun giderme
 
