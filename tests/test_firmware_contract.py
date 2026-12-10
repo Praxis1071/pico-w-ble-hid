@@ -9,6 +9,7 @@ CMAKE = (ROOT / "firmware" / "CMakeLists.txt").read_text()
 class FirmwareContractTests(unittest.TestCase):
     def test_hogp_keyboard_service_is_registered(self):
         self.assertIn("#import <hids.gatt>", GATT)
+        self.assertIn("GATT_DATABASE_HASH", GATT)
         self.assertIn("hids_device_init", MAIN)
 
     def test_secure_bonding_is_requested(self):
