@@ -33,7 +33,7 @@ if (("${#missing_tools[@]}" > 0)); then
     warn "Missing build tools: ${missing_tools[*]}"
     if command -v pacman >/dev/null 2>&1; then
         read -r -p "Install CachyOS/Arch build dependencies with pacman (sudo required)? [e/H] " answer
-        [[ "$answer" =~ ^([eE]|[eE][vV][eE][tT])$ ]] || die "Install base-devel cmake git python util-linux gawk sed arm-none-eabi-gcc arm-none-eabi-newlib arm-none-eabi-binutils, then rerun."
+        [[ "$answer" =~ ^([eE]|[eE][vV][eE][tT])$ ]] || die "Install base-devel coreutils cmake git python util-linux gawk sed arm-none-eabi-gcc arm-none-eabi-newlib arm-none-eabi-binutils, then rerun."
         sudo pacman -S --needed base-devel cmake git python util-linux gawk sed arm-none-eabi-gcc arm-none-eabi-newlib arm-none-eabi-binutils
     else
         die "Install CMake, Git, Python 3, Make, util-linux, gawk, sed and the ARM bare-metal GCC/newlib toolchain."
