@@ -112,7 +112,9 @@ success "Firmware build completed."
 
 info "Copying UF2 to Pico W..."
 cp "$UF2_FILE" "$BOOTSEL_MOUNT/pico_w_ble_hid.uf2"
-sync
+if ! sync; then
+    warn "The BOOTSEL drive may have disconnected during its automatic reboot; verify that the Pico W restarted."
+fi
 
 success "Firmware copied. Pico W will reboot automatically."
 info "Pair 'PicoW BLE Keyboard' once in the host Bluetooth settings."
