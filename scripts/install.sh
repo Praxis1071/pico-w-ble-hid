@@ -2,7 +2,7 @@
 # Build and flash native BLE HID firmware for Raspberry Pi Pico W.
 # Run on Linux while the Pico W is in BOOTSEL mode.
 set -Eeuo pipefail
-readonly SDK_VERSION="2.3.0"
+readonly SDK_VERSION="2.3.1"
 readonly SDK_URL="https://github.com/raspberrypi/pico-sdk.git"
 readonly CACHE_ROOT="${XDG_CACHE_HOME:-$HOME/.cache}/pico-w-ble-hid"
 readonly SDK_DIR="$CACHE_ROOT/pico-sdk"
