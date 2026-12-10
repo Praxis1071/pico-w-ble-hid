@@ -24,11 +24,10 @@ Bu yol haritası hedeflenen işleri tanımlar. Bir aşama, yalnızca gerçek Pic
 
 ## Aşama 4 — Kurulum ve kullanım kolaylığı
 
-- [x] Linux/CachyOS için BOOTSEL tabanlı ilk firmware kurulum scriptinin başlangıç sürümünü ekle.
-- [x] Resmî MicroPython UF2 indirme ve BLE API ön kontrolünü script akışına ekle.
-- [x] Kurulum ve sorun giderme belgesini ekle.
-- [ ] Scripti gerçek Pico W donanımında test et.
-- [ ] HID uygulaması hazır olduğunda Python dosyalarını otomatik yükleme adımını ekle.
+İlk kurulum scriptinin başlangıç sürümü ve kurulum belgesi eklendi. Script, resmî MicroPython UF2 dosyasını indirir ve BLE API'sini kontrol eder.
+
+- Gerçek Pico W donanımında kurulum ve BLE kontrolü henüz test edilmedi.
+- HID uygulaması hazır olduğunda Python dosyalarını otomatik yükleme adımı eklenecek.
 - Gerekli Python dosyalarını ve klasör yapısını düzenle.
 - Pico W'ye dosya kopyalama ve çalıştırma adımlarını yaz.
 - İlk kurulumdan temiz başlangıca kadar süreci tekrar test et.
