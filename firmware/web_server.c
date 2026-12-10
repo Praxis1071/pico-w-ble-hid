@@ -17,7 +17,7 @@
 
 #define AP_SSID "PicoW-BLE-HID"
 #define AP_PASSWORD "pico-w-setup"
-#define WEB_PASSWORD "1453"
+#define WEB_PASSWORD "1071"
 #define HTTP_BUFFER_SIZE 640
 #define HTTP_BODY_MAX 300
 #define AP_IP "192.168.4.1"
