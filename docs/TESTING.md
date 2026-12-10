@@ -1,56 +1,57 @@
 # Donanım testleri
 
-Bu testleri yalnızca kendi bilgisayarında uygula. Firmware yüklendikten ve Pico W yeniden başladıktan sonra başla.
+Testleri yalnızca kendi Pico W cihazında ve yetkili olduğun hedef bilgisayarda uygula.
 
-## 1. BLE keşfi ve eşleştirme
+## Mevcut firmware
 
-Terminalde:
+1. Pico W'yi BOOTSEL modunda bağla.
+2. Depodaki kurulum scriptini çalıştır.
+3. Yükleme tamamlanınca bilgisayarın Bluetooth ayarlarından `PicoW BLE Keyboard` cihazını bul.
+4. Eşleştirme isteğini bilgisayardan onayla.
+5. Bağlantıyı kesip yeniden bağlanmayı ve güç döngüsünden sonra bonding kaydını kontrol et.
+
+**Beklenen davranış:** Bağlantı veya eşleştirme sonrasında otomatik tuş gönderilmez. Otomatik demo tuş dizisi devre dışıdır.
+
+## BLE günlükleri
+
+CachyOS üzerinde ayrı terminallerde:
+
+```bash
+sudo btmon
+```
+
+```bash
+journalctl -u bluetooth -f
+```
+
+Bluetooth bağlantı bilgisi:
 
 ```bash
 bluetoothctl
 ```
-
-Açılan ekranda:
 
 ```text
 power on
 agent on
 default-agent
 scan on
-```
-
-Listede `PicoW BLE Keyboard` göründüğünde MAC adresini not et:
-
-```text
 pair MAC_ADRESI
 trust MAC_ADRESI
 connect MAC_ADRESI
 info MAC_ADRESI
 ```
 
-İlk eşleştirme isteğini bilgisayarından onayla.
+## Henüz uygulanmayan testler
 
-## 2. HID tuş testi
+Aşağıdaki testler ilgili özellikler depoya eklendikten sonra yapılacaktır:
 
-1. İlk eşleştirmeden sonra `disconnect MAC_ADRESI` yaz.
-2. Tarayıcıyı aç ve ön plana getir.
-3. `connect MAC_ADRESI` ile yeniden bağlan.
-4. Yaklaşık 5 saniye sonra `example.com` açılmalı.
+- USB CDC seri portunun USB HID arayüzü oluşturmadan açılması.
+- Seri komutların sınırlandırılmış protokolle alınması ve geçersiz girdilerin reddedilmesi.
+- BLE bağlantısı şifreli ve HID bildirimleri etkin değilken komutların gönderilmemesi.
+- WPA2 korumalı Wi-Fi AP'nin açılması.
+- Web panelinin parola doğrulaması olmadan komut kabul etmemesi.
+- USB Serial ve web paneli komutlarının aynı BLE HID kuyruğunu kullanması.
+- Tuş basma/bırakma raporlarının doğru sırada gönderilmesi.
+- Wi-Fi trafiği sırasında BLE bağlantısının kararlılığı ve yeniden bağlantı.
 
-## 3. Yeniden bağlantı ve kalıcı eşleştirme
-
-- Bağlantıyı kesip tekrar bağla: test dizisi yeniden çalışmalı.
-- Pico W'nin gücünü kesip yeniden aç.
-- Bilgisayardaki eşleştirme kaydını silmeden tekrar bağlan.
-- Yeni eşleştirme istemeden bağlanması beklenir.
-
-## 4. Sorun olursa
-
-Ayrı terminallerde şu komutlarla Bluetooth olaylarını ve günlükleri izle:
-
-```bash
-sudo btmon
-journalctl -u bluetooth -f
-```
-
-Sorun yaşarsan `bluetoothctl info MAC_ADRESI`, `btmon` ve kurulum çıktısını paylaş.
+Bu özellikler gerçek Pico W üzerinde doğrulanmadan tamamlandı olarak işaretlenmemelidir.
