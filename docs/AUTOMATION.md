@@ -2,7 +2,7 @@
 
 ## Tetikleme koşulu
 
-Otomatik tuş dizisi yalnızca şu koşulların tamamı sağlandığında başlar:
+Otomatik tuş dizisi yalnızca şu koşulların tamamı sağlandığında başlar. HID kanalı hazır olduktan sonra bilgisayar kullanıcısının doğru pencereye geçebilmesi için 5 saniyelik kısa bir bekleme uygulanır:
 
 1. Bilgisayar BLE bağlantısı kurar.
 2. BLE güvenlik eşleştirmesi/encryption tamamlanır.
