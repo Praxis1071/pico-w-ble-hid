@@ -15,7 +15,7 @@ class FirmwareContractTests(unittest.TestCase):
     def test_secure_bonding_is_requested(self):
         self.assertIn("SM_AUTHREQ_SECURE_CONNECTION | SM_AUTHREQ_BONDING", MAIN)
         self.assertIn("sm_request_pairing(connection_handle)", MAIN)
-        self.assertIn("pico_btstack_flash_bank", CMAKE)
+        self.assertIn("pico_btstack_cyw43", CMAKE)
 
     def test_input_reports_are_gated_by_encryption_and_subscription(self):
         self.assertIn("input_report_enabled", MAIN)
