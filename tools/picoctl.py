@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import sys
 import threading
-import time
 
 
 def parse_args() -> argparse.Namespace:
