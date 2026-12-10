@@ -1,76 +1,89 @@
 # Pico W BLE HID
 
-Raspberry Pi Pico W'yi Bluetooth Low Energy üzerinden bilgisayara bağlanan standart bir **BLE HID klavyeye** dönüştüren proje.
+Raspberry Pi Pico W'yi **Bluetooth Low Energy (BLE) HID klavyeye** dönüştürür. Bilgisayar cihazı Bluetooth listesinde klavye olarak görür; sen eşleştirip bağlandıktan sonra sabit test tuş dizisi otomatik gönderilir.
 
-> USB HID kullanılmaz. Klavye işlevi HID over GATT Profile (HOGP) üzerinden BLE ile sağlanır.
+> USB klavye değildir. Klavye bağlantısı BLE üzerinden kurulur.
 
-## Amaç ve çalışma akışı
+## Nasıl çalışır?
 
-1. Pico W açılır ve BLE HID Keyboard olarak reklam yayınlar.
-2. Kullanıcı bilgisayarında cihazı ilk kez seçip eşleştirir.
-3. Bilgisayar BLE bağlantısı kurar; güvenli bağlantı/şifreleme tamamlanır.
-4. Bilgisayar HID input report bildirimlerine abone olur.
-5. Firmware sabit ve zararsız test dizisini otomatik gönderir.
-6. Bağlantı kesilince reklam yeniden başlar; sonraki bağlantıda akış tekrarlanır.
+1. Pico W açılır ve `PicoW BLE Keyboard` adıyla BLE klavye reklamı yayınlar.
+2. Bilgisayarında Bluetooth cihazları arasında görünür.
+3. Cihazı sen seçer ve ilk eşleştirmeyi onaylarsın.
+4. BLE bağlantısı ve HID kanalı hazır olduğunda 5 saniye bekler.
+5. Aktif pencerede `Ctrl+L`, `example.com`, `Enter` tuşlarını gönderir.
+6. Bağlantı kesilirse yeniden reklam yayınlar. Tekrar bağlandığında test dizisi yeniden çalışır.
 
-İlk eşleştirme bilgisayar sahibinin onayını gerektirir. Sonraki otomatik test dizisi için bilgisayarda ayrıca başlatma komutu istenmez.
+İlk eşleştirme kullanıcı onayı gerektirir. Sonraki bağlantılarda tekrar eşleştirme veya manuel başlatma beklenmez.
 
-## Donanım ve mimari
+## Gerekenler
 
-- **Donanım:** Raspberry Pi Pico W (RP2040 + CYW43439)
-- **BLE yığını:** Raspberry Pi Pico SDK + BTstack
-- **Profil:** HID over GATT Profile (HOGP)
-- **Güvenlik:** LE Secure Connections, bonding ve Pico flash belleğinde kalıcı eşleştirme depolaması
-- **İlk hedef platform:** CachyOS / Linux / BlueZ
-- **USB HID:** Kapsam dışı
+- Raspberry Pi Pico W
+- Veri aktarımını destekleyen USB kablosu
+- CachyOS / Arch Linux ve internet bağlantısı
 
-MicroPython RP2 BLE portunda bonding desteği sınırlı olduğundan, kalıcı eşleştirme gereksinimi için yerel Pico SDK firmware'i kullanılır. Kullanıcı derleyici veya SDK ile elle uğraşmaz; kurulum scripti bunları otomatik indirip firmware'i oluşturur.
+Kurulum scripti eksik derleme araçlarını kontrol eder ve Arch tabanlı sistemlerde gerekli paketleri kurmak için senden onay ister. Pico SDK v2.3.1'i indirir, firmware'i derler ve cihaza yükler.
 
-## Otomatik test dizisi
+## 1. Pico W'yi BOOTSEL moduna al
 
-İlk firmware şu sabit diziyi gönderir:
+<ol>
+<li>Pico W'nin USB kablosunu bilgisayardan çıkar.</li>
+<li>Pico W üzerindeki <b>BOOTSEL</b> düğmesine basılı tut.</li>
+<li>Düğmeyi bırakmadan USB kablosunu bilgisayara tak.</li>
+<li>Bilgisayarda <code>RPI-RP2</code> adlı taşınabilir sürücü göründüğünde BOOTSEL düğmesini bırak.</li>
+</ol>
 
-- `Ctrl+L`
-- `example.com`
-- `Enter`
+Bu işlem Pico W'yi firmware yüklemeye hazır hale getirir. Sürücü görünmüyorsa USB kablonun veri aktarabildiğinden emin ol ve adımları tekrarla.
 
-Bu, aktif tarayıcı penceresinde adres çubuğunu açıp example.com adresine gitmek için tasarlanmış zararsız bir testtir. Firmware uzaktan keyfi makro veya komut kabul etmez; shell komutu çalıştırmaz ve kimlik bilgisi toplamaz.
+## 2. Depoyu indir ve kur
 
-## Kurulum
-
-Pico W'yi BOOTSEL moduna al (BOOTSEL düğmesini basılı tutarken USB'ye bağla), ardından depoda:
+Terminalde sırayla çalıştır:
 
 ```bash
-chmod +x scripts/install.sh
-./scripts/install.sh
+git clone https://github.com/Praxis1071/pico-w-ble-hid.git
+cd pico-w-ble-hid
+bash scripts/install.sh
 ```
 
-Script CachyOS/Arch üzerinde gerekli araçları kontrol eder, Pico SDK v2.3.1 ve alt modüllerini indirir, firmware'i derler ve UF2 dosyasını BOOTSEL sürücüsüne kopyalar.
+Script çalışırken Pico W BOOTSEL modunda ve bilgisayara bağlı kalmalı. Gerekli paketlerin kurulması sorulursa onay ver.
 
-Ayrıntılar: [Kurulum belgesi](docs/INSTALLATION.md).
+Script otomatik olarak:
+- Pico SDK v2.3.1 ve gerekli alt modülleri indirir.
+- Firmware'i derler.
+- Oluşan UF2 dosyasını `RPI-RP2` sürücüsüne kopyalar.
+- Pico W'nin yeniden başlamasını sağlar.
 
-## Depo yapısı
+İlk derleme internet hızına ve bilgisayarına bağlı olarak biraz sürebilir. SDK ve derleme dosyaları `~/.cache/pico-w-ble-hid/` altında saklanır.
 
-- `firmware/` — Pico W C firmware'i, BTstack yapılandırması ve HOGP GATT tanımı.
-- `scripts/install.sh` — BOOTSEL build + flash kurulum scripti.
-- `tests/` — kaynak sözleşmesi kontrolleri.
-- `docs/` — gereksinimler, teknik tasarım, otomasyon, güvenlik ve kurulum belgeleri.
-- `.github/workflows/` — GitHub Actions firmware derleme kontrolü.
+## 3. Bluetooth ile bağlan
 
-## Geliştirme ve test durumu
+1. Pico W yeniden başladıktan sonra bilgisayarının Bluetooth ayarlarını aç.
+2. Cihaz listesinden **PicoW BLE Keyboard** öğesini bul.
+3. İlk eşleştirme isteğini bilgisayarından onayla.
+4. Bağlantı kurulduğunda HID kanalı hazır olur ve test tuşları otomatik gönderilir.
 
-Firmware GitHub Actions üzerinde başarıyla derlendi; kurulum scriptinin sözdizimi ve kaynak sözleşmesi testleri de geçti. Bu, kaynak kodunun Pico W UF2 olarak derlenebildiğini doğrular; gerçek Pico W/BlueZ davranışını kanıtlamaz. Pairing, bonding, HID tuşları ve reconnect testleri gerçek donanımda hâlâ bekliyor. Bu testler tamamlanmadan firmware kararlı ilan edilmeyecek.
+İlk bağlantıda demo o sırada aktif olan pencereye gidebilir. Kontrollü deneme için eşleştirmeden sonra bağlantıyı kes, tarayıcıyı öne getir ve Pico W'ye yeniden bağlan. Yaklaşık 5 saniye sonra `example.com` açılmalıdır.
 
-## Belgeler
+## Sorun giderme
 
-- [Proje gereksinimleri](docs/PROJECT_REQUIREMENTS.md)
-- [Teknik tasarım](docs/TECHNICAL_DESIGN.md)
-- [Otomatik HID davranışı](docs/AUTOMATION.md)
-- [Güvenli kullanım](docs/SAFETY.md)
-- [Kurulum](docs/INSTALLATION.md)
-- [Donanım test planı](docs/TESTING.md)
-- [Yol haritası](docs/ROADMAP.md)
+- **`RPI-RP2` görünmüyor:** BOOTSEL adımlarını tekrarla ve veri kablosu kullan.
+- **Script cihazı bulamıyor:** Pico W'nin BOOTSEL modunda olduğunu ve sürücünün dosya yöneticisinde göründüğünü kontrol et.
+- **Derleme başarısız:** Terminaldeki hata çıktısını sakla ve destek isterken tamamını paylaş.
+- **Bluetooth listesinde görünmüyor:** Pico W'nin yükleme sonrası yeniden başladığını kontrol et.
+
+## Test durumu
+
+Firmware GitHub Actions üzerinde başarıyla derlenmiştir. Gerçek Pico W üzerinde BLE keşfi, eşleştirme, kalıcı bonding, HID tuşları ve yeniden bağlantı testleri henüz tamamlanmamıştır. Test adımları: [Donanım testleri](docs/TESTING.md).
 
 ## Güvenli kullanım
 
-Yalnızca sahibi olduğun veya test için açıkça yetkilendirildiğin bilgisayarlarda kullan. İlk eşleştirmeyi bilgisayarın Bluetooth arayüzünden onayla. Otomatik davranış görünür, sabit ve zararsız testle sınırlıdır.
+Yalnızca kendi bilgisayarında veya test için açıkça yetkilendirildiğin cihazlarda kullan. Firmware'in otomatik tuş dizisi sabit ve görünür bir tarayıcı testidir; uzaktan keyfi komut veya makro kabul etmez.
+
+## Depo yapısı
+
+- `firmware/` — Pico W BLE HID firmware kaynakları.
+- `scripts/install.sh` — derleme ve yükleme scripti.
+- `tests/` — kaynak kontrolleri.
+- `.github/workflows/` — otomatik derleme kontrolü.
+- `docs/TESTING.md` — donanım test adımları.
+
+Lisans: GPL-3.0.
