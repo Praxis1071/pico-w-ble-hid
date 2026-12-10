@@ -58,26 +58,84 @@ typedef struct {
     struct tcp_pcb *pcb;
     char request[HTTP_BUFFER_SIZE];
     unsigned int length;
+    const char *response_body;
+    size_t response_length;
+    size_t response_offset;
+    char response_header[192];
+    size_t response_header_length;
+    size_t response_header_offset;
+    char response_small[128];
 } http_client_t;
 static http_client_t client;
 
+static void flush_response(struct tcp_pcb *pcb);
+static err_t client_sent(void *arg, struct tcp_pcb *pcb, u16_t sent) {
+    (void)arg;
+    (void)sent;
+    flush_response(pcb);
+    return ERR_OK;
+}
+static void flush_response(struct tcp_pcb *pcb) {
+    while (tcp_sndbuf(pcb) > 0) {
+        const char *data = NULL;
+        size_t *offset = NULL;
+        size_t total = 0;
+        if (client.response_header_offset < client.response_header_length) {
+            data = client.response_header;
+            offset = &client.response_header_offset;
+            total = client.response_header_length;
+        } else if (client.response_offset < client.response_length) {
+            data = client.response_body;
+            offset = &client.response_offset;
+            total = client.response_length;
+        } else {
+            break;
+        }
+        size_t remaining = total - *offset;
+        size_t chunk = remaining < tcp_sndbuf(pcb) ? remaining : tcp_sndbuf(pcb);
+        if (tcp_write(pcb, data + *offset, (u16_t)chunk, TCP_WRITE_FLAG_COPY) != ERR_OK) break;
+        *offset += chunk;
+    }
+    tcp_output(pcb);
+    if (client.response_header_offset == client.response_header_length &&
+        client.response_offset == client.response_length) {
+        tcp_arg(pcb, NULL);
+        tcp_recv(pcb, NULL);
+        tcp_sent(pcb, NULL);
+        tcp_err(pcb, NULL);
+        if (tcp_close(pcb) == ERR_OK) {
+            client_active = false;
+            client.pcb = NULL;
+        } else {
+            tcp_sent(pcb, client_sent);
+        }
+    }
+}
 static void send_response(struct tcp_pcb *pcb, const char *status,
                           const char *type, const char *body, size_t length) {
-    char header[192];
-    int n = snprintf(header, sizeof(header),
-        "HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %u\r\n"
-        "Connection: close\r\nCache-Control: no-store\r\n"
-        "X-Content-Type-Options: nosniff\r\n\r\n",
+    int n = snprintf(client.response_header, sizeof(client.response_header),
+        "HTTP/1.1 %s\\r\\nContent-Type: %s\\r\\nContent-Length: %u\\r\\n"
+        "Connection: close\\r\\nCache-Control: no-store\\r\\n"
+        "X-Content-Type-Options: nosniff\\r\\n\\r\\n",
         status, type, (unsigned)length);
-    if (n > 0) tcp_write(pcb, header, (u16_t)n, TCP_WRITE_FLAG_COPY);
-    if (length) tcp_write(pcb, body, (u16_t)length, TCP_WRITE_FLAG_COPY);
-    tcp_output(pcb);
-    tcp_arg(pcb, NULL);
-    tcp_recv(pcb, NULL);
-    tcp_err(pcb, NULL);
-    tcp_close(pcb);
-    client_active = false;
-    client.pcb = NULL;
+    if (n <= 0 || (size_t)n >= sizeof(client.response_header)) {
+        tcp_abort(pcb);
+        client_active = false;
+        client.pcb = NULL;
+        return;
+    }
+    client.response_header_length = (size_t)n;
+    client.response_header_offset = 0;
+    client.response_length = length;
+    client.response_offset = 0;
+    if (length <= sizeof(client.response_small)) {
+        memcpy(client.response_small, body, length);
+        client.response_body = client.response_small;
+    } else {
+        client.response_body = body;
+    }
+    tcp_sent(pcb, client_sent);
+    flush_response(pcb);
 }
 static int hex_value(char c) {
     if (c >= '0' && c <= '9') return c - '0';
