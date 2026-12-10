@@ -5,32 +5,49 @@ Testleri yalnızca kendi Pico W cihazında ve yetkili olduğun hedef bilgisayard
 ## 1. Firmware'i yükle ve BLE'yi eşleştir
 
 1. Pico W'yi BOOTSEL modunda bağla.
-2. Depodaki kurulum scriptini çalıştır.
+2. Depodaki firmware kurulum scriptini çalıştır.
 3. Bluetooth ayarlarından `PicoW BLE Keyboard` cihazını bul.
 4. Eşleştirme isteğini hedef bilgisayardan onayla.
 5. BLE bağlantısı kurulduğunda kendiliğinden tuş yazılmadığını doğrula.
 
-## 2. USB terminal aracı
+## 2. USB aracı: picousb.py
 
-Depo kökünde bir kez kur:
-
-```bash
-bash scripts/install-host-tool.sh
-```
-
-Pico W'yi USB veri kablosuyla bilgisayara bağla ve aracı başlat:
+CachyOS/Arch Linux üzerinde pyserial bağımlılığını kur:
 
 ```bash
-bash picoctl
+sudo pacman -S python-pyserial
 ```
 
-Birden fazla seri cihaz varsa listeden Pico W'yi seç. Gerekirse portu belirt:
+Diğer Linux dağıtımlarında:
 
 ```bash
-bash picoctl --port /dev/ttyACM0
+python -m pip install --user -r requirements.txt
 ```
 
-Araç USB CDC bağlantısını kendisi açar ve Pico W günlüklerini terminalde gösterir. Komutları `pico>` istemine yaz:
+Pico W'yi USB veri kablosuyla bağla.
+
+İnteraktif terminal:
+
+```bash
+python picousb.py
+```
+
+Tek komut:
+
+```bash
+python picousb.py "Hello from Pico W"
+python picousb.py STATUS
+python picousb.py KEY ENTER
+```
+
+Birden fazla seri cihaz varsa listeden Pico W'yi seç. Portu elle belirtebilirsin:
+
+```bash
+python picousb.py --port /dev/ttyACM0
+python picousb.py --port /dev/ttyACM0 "Hello"
+```
+
+İnteraktif mod komutları:
 
 ```text
 STATUS
@@ -45,16 +62,19 @@ KEY UP
 KEY DOWN
 KEY LEFT
 KEY RIGHT
+HELP
+QUIT
 ```
 
 - `STATUS`: BLE HID bağlantısının komut almaya hazır olup olmadığını gösterir.
 - `TEXT`: US-ASCII karakterlerini BLE klavye girdisi olarak gönderir.
 - `KEY`: izin verilen temel tuşlardan birini gönderir.
-- Türkçe karakterler ve tüm uluslararası klavye düzenleri henüz desteklenmez. Metin eşlemesi US klavye düzenine göredir.
+- Türkçe karakterler ve tüm uluslararası klavye düzenleri henüz desteklenmez.
 - Komutlar yalnızca BLE bağlantısı şifreliyse ve hedef HID bildirimlerine abone olmuşsa kuyruğa alınır.
 - Metin komutları ve kuyruk boyutu sınırlıdır; geçersiz karakterler reddedilir.
+- USB aracı yalnızca CDC seri bağlantısı kullanır; USB HID klavye arayüzü oluşturmaz.
 
-USB terminalinden çıkmak için `QUIT` yaz veya `Ctrl+C` kullan. Eski yöntemle test etmek istersen picocom da kullanılabilir.
+İnteraktif terminalden çıkmak için `QUIT` yaz veya `Ctrl+C` kullan.
 
 ## 3. Beklenen güvenlik davranışı
 
@@ -71,9 +91,6 @@ CachyOS üzerinde:
 
 ```bash
 sudo btmon
-```
-
-```bash
 journalctl -u bluetooth -f
 ```
 
@@ -98,7 +115,7 @@ info MAC_ADRESI
 
 1. Telefonda/ikinci bilgisayarda `PicoW-BLE-HID` ağına bağlan; WPA2 parolası `pico-w-setup`.
 2. Tarayıcıda `http://192.168.4.1/` adresini aç.
-3. Panel parolası `1453` ile giriş yap.
+3. Panel parolası `1071` ile giriş yap.
 4. BLE klavye hedef bilgisayara bağlı ve hazır değilken metin/tuş komutlarının reddedildiğini doğrula.
 5. BLE hazır olduğunda kısa bir metni ve birkaç temel tuşu açıkça gönder.
 6. Yanlış panel parolasıyla API isteğinin reddedildiğini doğrula.
