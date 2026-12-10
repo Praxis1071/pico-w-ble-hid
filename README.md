@@ -50,6 +50,7 @@ Otomatik tuş gönderimi, yalnızca kullanıcının sahibi olduğu veya test iç
 - [Teknik mimari ve araştırma](docs/TECHNICAL_DESIGN.md)
 - [Güvenlik ve kullanım sınırları](docs/SAFETY.md)
 - [Geliştirme yol haritası](docs/ROADMAP.md)
+- [Kurulum (Linux / CachyOS)](docs/INSTALLATION.md)
 
 ## Geliştirme durumu
 
