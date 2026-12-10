@@ -1,3 +1,11 @@
+/*
+ * BTstack feature/resource configuration adapted from Raspberry Pi pico-examples.
+ * Copyright (c) 2023 Raspberry Pi (Trading) Ltd.
+ * SPDX-License-Identifier: BSD-3-Clause
+ *
+ * Only the BLE/peripheral and small-device settings needed by this project
+ * are retained. See the Pico SDK and BTstack licenses for linked components.
+ */
 #pragma once
 
 #define ENABLE_LOG_INFO
