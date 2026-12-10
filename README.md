@@ -95,7 +95,22 @@ QUIT
 
 Tırnaklar metin sınırlarını belirtmek için isteğe bağlıdır. `TEXT` şu an 1–90 yazdırılabilir US-ASCII karakterini kabul eder. Türkçe karakterler ve uluslararası klavye düzenleri henüz desteklenmez; araç desteklenmeyen karakteri açıkça bildirir. Araç USB CDC kullanır; USB HID oluşturmaz ve bağlantı kurulduğunda otomatik tuş göndermez.
 
-Linux seri port izni reddedilirse CachyOS/Arch üzerinde `sudo usermod -aG uucp $USER` komutunu çalıştırıp oturumu kapatıp aç. `picousb.py` aracını `sudo` ile çalıştırma.
+Linux seri port izni reddedilirse CachyOS/Arch üzerinde kullanıcıyı `uucp` grubuna ekle:
+
+```bash
+sudo usermod -aG uucp $USER
+```
+
+Değişikliğin mevcut terminale otomatik uygulanmadığını unutma. Kalıcı olarak etkinleştirmek için masaüstü oturumundan tamamen çıkış yapıp tekrar giriş yap. Hemen denemek için aynı terminalde `newgrp uucp` çalıştır; açılan yeni kabukta `python picousb.py` komutunu ver. `newgrp` yeni bir kabuk açar; komutu bu kabuğun içinde çalıştırmalısın.
+
+İzinleri kontrol etmek için:
+
+```bash
+stat -c '%A %U:%G %n' /dev/ttyACM0
+id -nG
+```
+
+Beklenen cihaz sahibi/grubu `root:uucp`, kullanıcı grupları arasında da `uucp` olmalıdır. Hâlâ erişim reddedilirse Pico W'nin seri portunu kullanan başka bir programı kapatıp bu iki çıktıyı kontrol et. `picousb.py` aracını `sudo` ile çalıştırmak yerine kullanıcı/grup izinlerini düzelt.
 
 ## 4. BLE eşleştirmesi
 
