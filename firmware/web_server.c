@@ -19,7 +19,7 @@
 #define AP_PASSWORD "pico-w-setup"
 #define WEB_PASSWORD "1453"
 #define HTTP_BUFFER_SIZE 512
-#define HTTP_BODY_MAX 128
+#define HTTP_BODY_MAX 300
 #define AP_IP "192.168.4.1"
 
 static dhcp_server_t dhcp_server;
