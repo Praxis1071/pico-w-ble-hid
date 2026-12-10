@@ -118,5 +118,5 @@ fi
 
 success "Firmware copied. Pico W will reboot automatically."
 info "Pair 'PicoW BLE Keyboard' once in the host Bluetooth settings."
-warn "After encrypted HID connection, the fixed demo types Ctrl+L, example.com, Enter."
+info "After pairing, use the USB terminal tool to send explicit commands."
 warn "Use only on your own or explicitly authorized test computer."
