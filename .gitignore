@@ -1,5 +1,6 @@
 # Local CMake/Pico SDK build output
 /build/
+.venv/
 /cmake-build*/
 *.elf
 *.uf2
