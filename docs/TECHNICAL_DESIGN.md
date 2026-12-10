@@ -1,62 +1,68 @@
 # Teknik Tasarım ve Doğrulama
 
-## Hedef mimari
+## Mimari
 
-Pico W, BLE peripheral rolünde çalışır. Bilgisayar BLE central rolündedir. Klavye işlevi HID over GATT Profile (HOGP) üzerinden sunulur.
-
-Temel veri akışı:
+Pico W (RP2040 + CYW43439), BLE peripheral rolünde; bilgisayar BLE central rolünde çalışır. HOGP klavye hizmeti BTstack'in HIDS device server API'si ile sunulur.
 
 ```text
 Raspberry Pi Pico W
-  └── Bluetooth Low Energy peripheral
-        └── HID over GATT (HOGP)
-              └── Keyboard report characteristic
-                    └── BLE bağlantısı olan bilgisayar
+  └── CYW43439 / BLE peripheral
+        └── BTstack + Security Manager
+              └── HOGP / HID Service (0x1812)
+                    └── Keyboard Input Report
+                          └── Linux / BlueZ host
 ```
 
-## Araştırılması ve doğrulanması gerekenler
+## Neden MicroPython değil?
 
-Uygulama seçilmeden önce aşağıdaki noktalar Pico W üzerinde doğrulanmalıdır:
+MicroPython'un genel `bluetooth.BLE` API'si RP2 üzerinde BLE peripheral/GATT işlemleri sunar. Ancak resmî dokümantasyon pairing/bonding desteğinin portlara göre değiştiğini, bonding'in tüm portlarda bulunmadığını belirtir. Pico W'nin MicroPython yapılandırması BTstack tabanlıdır; projenin kalıcı bonding gereksinimi için Pico SDK'nın BTstack entegrasyonunu kullanıyoruz.
 
-- Kullanılacak MicroPython firmware sürümünün Pico W Bluetooth LE desteği.
-- `bluetooth.BLE` API'sinin RP2/Pico W portunda kullanılabilirliği.
-- GATT servis kaydı ve HID servisinin gerektirdiği descriptor/characteristic desteği.
-- Keyboard input report bildirimi (notification) gönderimi.
-- BLE reklamı, bağlantı olayları ve yeniden bağlantı davranışı.
-- Eşleştirme, bonding ve güvenlik özelliklerinin firmware tarafından desteklenme durumu.
-- Bilgisayar tarafında Linux BlueZ ile HID uyumluluğu.
+Pico SDK, CYW43 BTstack entegrasyonu ve flash tabanlı Bluetooth TLV depolaması sağlar. Bu depolama LE bonding anahtarlarının yeniden başlatma sonrasında korunması için kullanılır.
 
-ESP32 için yazılmış bir MicroPython BLE HID kütüphanesi, yalnızca Python kullanıyor olması nedeniyle Pico W ile uyumlu sayılmaz. Her API ve davranış hedef firmware üzerinde test edilmelidir.
+## BLE ve güvenlik
 
-## HID klavye davranışı
+- BLE advertising: HID service UUID 0x1812, keyboard appearance 0x03C1.
+- Pairing: LE Secure Connections + bonding.
+- I/O capability: No Input/No Output (Pico W üzerinde ekran/tuş takımı bulunmadığı için).
+- Just Works isteği Pico tarafında onaylanır; bilgisayar tarafındaki ilk eşleştirme kullanıcı tarafından onaylanır.
+- HOGP report characteristic BTstack'in HIDS GATT tanımındaki encryption gereksinimine tabidir.
+- Otomatik tuş dizisi yalnızca bağlantı şifreli ve input report bildirimi etkinse başlar.
 
-HID uygulaması standart klavye raporlarını kullanmalıdır. Bir tuşun basılması ve bırakılması ayrı raporlar olarak gönderilmelidir. Tuş bırakma raporu gönderilmemesi, tuşun basılı kalmış gibi algılanmasına yol açabilir.
+## HID raporu
 
-Bağlantı kurulduğunda:
-1. BLE bağlantı olayı alınır.
-2. HID bağlantı durumu hazırlanır.
-3. Gerekli protokol/rapor durumu doğrulanır.
-4. Proje yapılandırmasındaki otomatik test dizisi gönderilir.
-5. Sonraki raporlar bağlantı durumu kontrol edilerek yönetilir.
+Klavye raporu 8 bayttır: modifier, reserved, altı keycode alanı. Her tuş için basma ve bırakma ayrı rapor olarak gönderilir. Bu, tuşun basılı kalmasını önler.
 
-## Uygulama tercihi
+## Bağlantı yaşam döngüsü
 
-İlk tercih MicroPython ve Pico W'ye kopyalanabilir Python dosyalarıdır. Bu yol donanım üzerinde güvenilir biçimde çalışmazsa alternatif firmware/SDK yaklaşımı ayrıca değerlendirilir; ancak kullanıcıya tercih edilen kolay kurulum hedefinden sapıldığı açıkça bildirilir.
+1. HCI çalışma durumunda BLE reklamı başlatılır.
+2. BLE bağlantı tamamlanınca Security Manager eşleştirme/şifreleme ister.
+3. HIDS input report aboneliği algılanır.
+4. Şifreleme ve abonelik birlikte hazırsa sabit demo timer ile başlar.
+5. Tuş basma/bırakma raporları BTstack CAN_SEND_NOW olayıyla sırayla gönderilir.
+6. Bağlantı kesilince timer ve durum temizlenir, reklam yeniden başlar.
+
+## İlk otomatik test
+
+Ctrl+L, example.com, Enter. Bu sabit demo aktif tarayıcı penceresinde adres çubuğunu kullanmayı hedefler; shell komutu, keyfi uzaktan makro veya veri toplama işlevi yoktur.
+
+## Derleme
+
+`firmware/CMakeLists.txt`, Raspberry Pi Pico SDK v2.3.0 ve BTstack alt modüllerini kullanır. `scripts/install.sh` SDK'yı indirir, CMake ile `pico_w` hedefi için derler ve UF2'yi BOOTSEL sürücüsüne kopyalar.
 
 ## Test matrisi
 
 | Test | Beklenen sonuç |
 |---|---|
-| BLE reklamı | Bilgisayar Pico W'yi keşfedebilir |
-| İlk eşleştirme | Kullanıcı eşleştirmeyi tamamlayabilir |
-| BLE bağlantısı | Bağlantı olayı Pico W tarafından algılanır |
-| HID raporu | Test bilgisayarında klavye girdisi oluşur |
-| Tuş bırakma | Hiçbir tuş basılı kalmaz |
-| Otomatik başlangıç | Bağlantı sonrası tanımlı test dizisi çalışır |
-| Bağlantı kesilmesi | Cihaz bağlantı kaybını algılar |
-| Yeniden bağlantı | HID işlevi ve otomatik davranış yeniden çalışır |
-| Uzun süreli çalışma | Tekrarlı bağlantı/rapor gönderiminde kararlılık korunur |
+| Derleme | GitHub Actions ve yerel CMake build başarılı |
+| BLE reklamı | Bilgisayar PicoW BLE Keyboard cihazını keşfeder |
+| İlk pairing | Bilgisayar onayıyla eşleştirme tamamlanır |
+| Bond persistence | Pico yeniden başladıktan sonra anahtarlar korunur |
+| Encryption | Bağlantı şifreli duruma geçer |
+| HOGP | Host input report bildirimlerini açar |
+| Key report | Tuş basma/bırakma doğru algılanır |
+| Auto demo | example.com testi bir kez çalışır |
+| Reconnect | Reklam, encryption ve demo tekrar işler |
 
 ## Doğrulama kuralı
 
-Test edilmemiş kod, firmware, işletim sistemi uyumluluğu veya özellik destekleniyor olarak belgelenmemelidir. Test sonuçları mümkün olduğunda kullanılan Pico W modeli, firmware sürümü, bilgisayar işletim sistemi ve test adımlarıyla birlikte kaydedilmelidir.
+Kaynak kodunun depoya eklenmesi tek başına tamamlanma kanıtı değildir. GitHub Actions derlemesi, ardından gerçek Pico W ve BlueZ testleri gerekir. Donanım testleri kullanıcı tarafından yapılacak; sonuçlar test raporuna kaydedilecektir.
