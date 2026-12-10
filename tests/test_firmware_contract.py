@@ -53,7 +53,7 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn('AP_SSID "PicoW-BLE-HID"', WEB)
         self.assertIn('AP_PASSWORD "pico-w-setup"', WEB)
         self.assertIn('WEB_PASSWORD "1453"', WEB)
-        self.assertIn('"X-Pico-Auth: "', WEB)
+        self.assertIn("x-pico-auth:", WEB)
         self.assertIn("auth_blocked_until_ms", WEB)
         self.assertIn("cyw43_arch_enable_ap_mode", WEB)
         self.assertIn("dhcp_server_init", WEB)
