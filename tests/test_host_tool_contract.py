@@ -19,7 +19,7 @@ class HostToolContractTests(unittest.TestCase):
         self.assertIn("allowed = {", TOOL)
 
     def test_text_is_bounded_printable_ascii(self):
-        self.assertIn("len(payload) > 96", TOOL)
+        self.assertIn("len(payload) > 90", TOOL)
         self.assertIn("payload.isascii()", TOOL)
         self.assertIn("ord(c) < 32", TOOL)
 
