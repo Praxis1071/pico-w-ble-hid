@@ -17,23 +17,38 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("sm_request_pairing(connection_handle)", MAIN)
         self.assertIn("pico_btstack_cyw43", CMAKE)
 
-    def test_input_reports_are_gated_by_encryption_and_subscription(self):
-        self.assertIn("input_report_enabled", MAIN)
-        self.assertIn("link_encrypted", MAIN)
-        self.assertIn("start_demo_if_ready", MAIN)
+    def test_input_requires_encryption_and_hid_subscription(self):
+        self.assertIn("link_encrypted && input_report_enabled", MAIN)
         self.assertIn("HCI_EVENT_ENCRYPTION_CHANGE_V2", MAIN)
         self.assertIn("HIDS_SUBEVENT_BOOT_KEYBOARD_INPUT_REPORT_ENABLE", MAIN)
         self.assertIn("HIDS_SUBEVENT_PROTOCOL_MODE", MAIN)
 
-    def test_only_fixed_safe_demo_is_present(self):
-        self.assertIn("example.com", (ROOT / "docs" / "AUTOMATION.md").read_text())
+    def test_usb_is_cdc_only_and_never_usb_hid(self):
+        self.assertIn("pico_enable_stdio_usb(pico_w_ble_hid 1)", CMAKE)
+        self.assertIn("pico_enable_stdio_uart(pico_w_ble_hid 0)", CMAKE)
+        self.assertIn("stdio_getchar_timeout_us", MAIN)
+        self.assertNotIn("tud_hid", MAIN)
+        self.assertNotIn("USB HID", MAIN)
+
+    def test_serial_commands_are_bounded_and_allowlisted(self):
+        self.assertIn("SERIAL_LINE_MAX", MAIN)
+        self.assertIn("KEY_QUEUE_CAPACITY", MAIN)
+        self.assertIn('strncmp(line, "TEXT ", 5)', MAIN)
+        self.assertIn('strncmp(line, "KEY ", 4)', MAIN)
+        self.assertIn('strcmp(line, "STATUS")', MAIN)
+        self.assertIn("map_named_key", MAIN)
+        self.assertIn("Unsupported character", MAIN)
+
+    def test_no_automatic_keystrokes_or_shell_execution(self):
+        self.assertNotIn("example.com", MAIN)
+        self.assertNotIn("demo_sequence", MAIN)
+        self.assertNotIn("start_demo_if_ready", MAIN)
         self.assertNotIn("system(", MAIN)
         self.assertNotIn("popen(", MAIN)
-        self.assertIn("TX_WAIT_RELEASE", MAIN)
-        self.assertIn("TX_WAIT_NEXT", MAIN)
 
     def test_disconnect_resets_and_restarts_advertising(self):
         self.assertIn("HCI_EVENT_DISCONNECTION_COMPLETE", MAIN)
+        self.assertIn("clear_input_queue();", MAIN)
         self.assertIn("start_advertising();", MAIN)
 
 if __name__ == "__main__":
