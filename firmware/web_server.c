@@ -3,6 +3,7 @@
  * Commands are queued and consumed by the BLE service timer.
  */
 #include <stdbool.h>
+#include <ctype.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -174,6 +175,17 @@ static bool form_value(const char *body, const char *name, char *out, size_t cap
     }
     return false;
 }
+static const char *find_header_ci(const char *haystack, const char *needle) {
+    size_t n = strlen(needle);
+    for (const char *p = haystack; *p; ++p) {
+        size_t i = 0;
+        while (i < n && p[i] &&
+               tolower((unsigned char)p[i]) == tolower((unsigned char)needle[i])) i++;
+        if (i == n) return p;
+        if (p[0] == '\\r' && p[1] == '\\n') break;
+    }
+    return NULL;
+}
 static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int length) {
     (void)length;
     if (strncmp(request, "GET / HTTP/", 11) == 0) {
@@ -277,7 +289,7 @@ static err_t client_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t e
         handle_request(pcb, c->request, c->length);
         return ERR_OK;
     }
-    char *cl = strstr(c->request, "Content-Length:");
+    char *cl = (char *)find_header_ci(c->request, "content-length:");
     if (!cl) return ERR_OK;
     int content_length = atoi(cl + 15);
     if (content_length < 0 || content_length > HTTP_BODY_MAX) {
