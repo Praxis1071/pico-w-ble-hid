@@ -34,10 +34,13 @@ class HostToolContractTests(unittest.TestCase):
         self.assertNotIn("example.com", TOOL)
         self.assertIn("No keystrokes are sent automatically", TOOL)
 
-    def test_no_virtual_environment_or_shell_installer(self):
-        self.assertFalse((ROOT / "picoctl").exists())
-        self.assertFalse((ROOT / "scripts" / "install-host-tool.sh").exists())
-        self.assertTrue((ROOT / "requirements.txt").exists())
+    def test_root_installer_handles_python_dependency(self):
+        installer = (ROOT / "install.sh").read_text()
+        self.assertIn("python-pyserial", installer)
+        self.assertIn("python3-serial", installer)
+        self.assertTrue((ROOT / "install.sh").is_file())
+        self.assertFalse((ROOT / "requirements.txt").exists())
+        self.assertFalse((ROOT / "scripts").exists())
 
 
 if __name__ == "__main__":
