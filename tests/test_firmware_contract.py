@@ -8,6 +8,7 @@ CMAKE = (ROOT / "firmware" / "CMakeLists.txt").read_text()
 WEB = (ROOT / "firmware" / "web_server.c").read_text()
 DHCP = (ROOT / "firmware" / "dhcpserver.c").read_text()
 
+
 class FirmwareContractTests(unittest.TestCase):
     def test_hogp_keyboard_service_is_registered(self):
         self.assertIn("#import <hids.gatt>", GATT)
@@ -31,7 +32,6 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("stdio_getchar_timeout_us", MAIN)
         self.assertNotIn("tud_hid", MAIN)
         self.assertNotIn("tinyusb_device", MAIN)
-        self.assertNotIn("tud_hid", MAIN)
 
     def test_serial_commands_are_bounded_and_allowlisted(self):
         self.assertIn("SERIAL_LINE_MAX", MAIN)
@@ -52,7 +52,7 @@ class FirmwareContractTests(unittest.TestCase):
     def test_wifi_panel_is_wpa2_and_password_protected(self):
         self.assertIn('AP_SSID "PicoW-BLE-HID"', WEB)
         self.assertIn('AP_PASSWORD "pico-w-setup"', WEB)
-        self.assertIn('WEB_PASSWORD "1453"', WEB)
+        self.assertIn('WEB_PASSWORD "1071"', WEB)
         self.assertIn("x-pico-auth:", WEB)
         self.assertIn("auth_blocked_until_ms", WEB)
         self.assertIn("cyw43_arch_enable_ap_mode", WEB)
@@ -66,6 +66,7 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("HCI_EVENT_DISCONNECTION_COMPLETE", MAIN)
         self.assertIn("clear_input_queue();", MAIN)
         self.assertIn("start_advertising();", MAIN)
+
 
 if __name__ == "__main__":
     unittest.main()
