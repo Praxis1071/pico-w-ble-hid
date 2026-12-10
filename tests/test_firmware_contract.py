@@ -7,6 +7,7 @@ GATT = (ROOT / "firmware" / "pico_w_ble_hid.gatt").read_text()
 CMAKE = (ROOT / "firmware" / "CMakeLists.txt").read_text()
 WEB = (ROOT / "firmware" / "web_server.c").read_text()
 DHCP = (ROOT / "firmware" / "dhcpserver.c").read_text()
+LWIPOPTS = (ROOT / "firmware" / "lwipopts.h").read_text()
 
 
 class FirmwareContractTests(unittest.TestCase):
@@ -61,6 +62,8 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("web_server_take_command", MAIN)
         self.assertIn("pico_cyw43_arch_lwip_threadsafe_background", CMAKE)
         self.assertIn("DHCPREQUEST", DHCP)
+        self.assertIn("#define NO_SYS", LWIPOPTS)
+        self.assertIn("#define MEM_LIBC_MALLOC", LWIPOPTS)
 
     def test_disconnect_resets_and_restarts_advertising(self):
         self.assertIn("HCI_EVENT_DISCONNECTION_COMPLETE", MAIN)
