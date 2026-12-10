@@ -246,9 +246,10 @@ static bool process_serial_command(char *line) {
     }
     if (!append_strokes(staged, count)) {
         printf("[ERR] Queue full; retry with a shorter command\n");
-        return;
+        return false;
     }
     printf("[OK] queued %u key(s)\n", (unsigned)count);
+    return true;
 }
 
 static void serial_receive_char(int ch) {
