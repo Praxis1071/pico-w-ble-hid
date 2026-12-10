@@ -68,6 +68,7 @@ Firmware kaynakları ve otomatik derleme iş akışı depoya eklendi. Ancak GitH
 - [Otomatik HID davranışı](docs/AUTOMATION.md)
 - [Güvenli kullanım](docs/SAFETY.md)
 - [Kurulum](docs/INSTALLATION.md)
+- [Donanım test planı](docs/TESTING.md)
 - [Yol haritası](docs/ROADMAP.md)
 
 ## Güvenli kullanım
