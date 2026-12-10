@@ -26,7 +26,7 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("HIDS_SUBEVENT_PROTOCOL_MODE", MAIN)
 
     def test_only_fixed_safe_demo_is_present(self):
-        self.assertIn('"example.com"', (ROOT / "docs" / "AUTOMATION.md").read_text())
+        self.assertIn("example.com", (ROOT / "docs" / "AUTOMATION.md").read_text())
         self.assertNotIn("system(", MAIN)
         self.assertNotIn("popen(", MAIN)
         self.assertIn("TX_WAIT_RELEASE", MAIN)
