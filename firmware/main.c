@@ -95,6 +95,7 @@ static const key_step_t demo_sequence[] = {
 
 typedef enum {
     TX_IDLE = 0,
+    TX_WAIT_START,
     TX_PRESS_PENDING,
     TX_RELEASE_PENDING,
     TX_WAIT_RELEASE,
@@ -116,7 +117,7 @@ static uint8_t pending_keycode = 0;
 
 static const uint8_t advertising_data[] = {
     0x02, BLUETOOTH_DATA_TYPE_FLAGS, 0x06,
-    0x14, BLUETOOTH_DATA_TYPE_COMPLETE_LOCAL_NAME,
+    0x13, BLUETOOTH_DATA_TYPE_COMPLETE_LOCAL_NAME,
     'P','i','c','o','W',' ','B','L','E',' ',
     'K','e','y','b','o','a','r','d',
     0x03, BLUETOOTH_DATA_TYPE_COMPLETE_LIST_OF_16_BIT_SERVICE_CLASS_UUIDS,
@@ -140,13 +141,6 @@ static void start_advertising(void) {
     printf("[BLE] Advertising as %s\n", DEVICE_NAME);
 }
 
-static void schedule_typing_timer(uint32_t delay_ms) {
-    btstack_run_loop_remove_timer(&typing_timer);
-    btstack_run_loop_set_timer_handler(&typing_timer, NULL);
-    /* The handler is installed below; set the timeout only after it is set. */
-    (void) delay_ms;
-}
-
 static void request_current_report(void) {
     if (connection_handle == HCI_CON_HANDLE_INVALID || !link_encrypted) {
         tx_state = TX_IDLE;
@@ -161,6 +155,12 @@ static void typing_timer_handler(btstack_timer_source_t *timer) {
     if (connection_handle == HCI_CON_HANDLE_INVALID || !link_encrypted ||
         !input_report_enabled || !demo_started) {
         tx_state = TX_IDLE;
+        return;
+    }
+
+    if (tx_state == TX_WAIT_START) {
+        tx_state = TX_PRESS_PENDING;
+        request_current_report();
         return;
     }
 
@@ -203,10 +203,7 @@ static void start_demo_if_ready(void) {
     pending_modifier = demo_sequence[0].modifier;
     pending_keycode = demo_sequence[0].keycode;
     printf("[HID] Encrypted HID report channel ready; starting local demo.\n");
-    schedule_typing(START_DELAY_MS, TX_PRESS_PENDING);
-    /* Timer callback advances the state; first key is requested here. */
-    btstack_run_loop_remove_timer(&typing_timer);
-    request_current_report();
+    schedule_typing(START_DELAY_MS, TX_WAIT_START);
 }
 
 static void send_keyboard_report(uint8_t modifier, uint8_t keycode) {
