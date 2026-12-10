@@ -81,18 +81,21 @@ python picousb.py --port /dev/ttyACM0
 python picousb.py --port /dev/ttyACM0 "Hello"
 ```
 
-İnteraktif mod komutları:
+İnteraktif modda metni doğrudan yazıp Enter'a basabilirsin; `TEXT` yazmak zorunlu değildir. Komutlar:
 
 ```text
-STATUS
-TEXT Hello from Pico W
+Merhaba Pico W
+TEXT "Hello from Pico W"
 KEY ENTER
 KEY CTRL+L
+STATUS
 HELP
 QUIT
 ```
 
-`TEXT` yalnızca 1–90 yazdırılabilir US-ASCII karakterini kabul eder. Türkçe karakterler ve tüm uluslararası klavye düzenleri henüz desteklenmez. Araç USB CDC kullanır; USB HID oluşturmaz ve bağlantı kurulduğunda otomatik tuş göndermez.
+Tırnaklar metin sınırlarını belirtmek için isteğe bağlıdır. `TEXT` şu an 1–90 yazdırılabilir US-ASCII karakterini kabul eder. Türkçe karakterler ve uluslararası klavye düzenleri henüz desteklenmez; araç desteklenmeyen karakteri açıkça bildirir. Araç USB CDC kullanır; USB HID oluşturmaz ve bağlantı kurulduğunda otomatik tuş göndermez.
+
+Linux seri port izni reddedilirse CachyOS/Arch üzerinde `sudo usermod -aG uucp $USER` komutunu çalıştırıp oturumu kapatıp aç. `picousb.py` aracını `sudo` ile çalıştırma.
 
 ## 4. BLE eşleştirmesi
 
