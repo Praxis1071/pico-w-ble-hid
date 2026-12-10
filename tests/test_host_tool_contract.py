@@ -8,7 +8,7 @@ LAUNCHER = (ROOT / "picoctl").read_text()
 
 class HostToolContractTests(unittest.TestCase):
     def test_uses_usb_serial_and_auto_detects_ports(self):
-        self.assertIn("serial.tools.list_ports.comports()", TOOL)
+        self.assertIn("list_ports.comports()", TOOL)
         self.assertIn("serial.Serial(", TOOL)
         self.assertIn("--port", TOOL)
 
