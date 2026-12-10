@@ -10,6 +10,8 @@ pico_sdk_init()
 
 add_executable(pico_w_ble_hid
     main.c
+    web_server.c
+    dhcpserver.c
 )
 
 target_include_directories(pico_w_ble_hid PRIVATE
@@ -18,7 +20,7 @@ target_include_directories(pico_w_ble_hid PRIVATE
 
 target_link_libraries(pico_w_ble_hid PRIVATE
     pico_stdlib
-    pico_cyw43_arch_none
+    pico_cyw43_arch_lwip_threadsafe_background
     pico_btstack_cyw43
     pico_btstack_ble
 )
