@@ -47,7 +47,7 @@ Ctrl+L, example.com, Enter. Bu sabit demo aktif tarayıcı penceresinde adres ç
 
 ## Derleme
 
-`firmware/CMakeLists.txt`, Raspberry Pi Pico SDK v2.3.0 ve BTstack alt modüllerini kullanır. `scripts/install.sh` SDK'yı indirir, CMake ile `pico_w` hedefi için derler ve UF2'yi BOOTSEL sürücüsüne kopyalar.
+`firmware/CMakeLists.txt`, Raspberry Pi Pico SDK v2.3.1 ve BTstack alt modüllerini kullanır. `scripts/install.sh` SDK'yı indirir, CMake ile `pico_w` hedefi için derler ve UF2'yi BOOTSEL sürücüsüne kopyalar.
 
 ## Test matrisi
 
