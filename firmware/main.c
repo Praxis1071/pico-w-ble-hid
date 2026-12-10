@@ -343,6 +343,10 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel,
                            link_encrypted ? "enabled" : "disabled");
                     if (link_encrypted) {
                         start_demo_if_ready();
+                    } else {
+                        demo_started = false;
+                        tx_state = TX_IDLE;
+                        btstack_run_loop_remove_timer(&typing_timer);
                     }
                 }
             }
