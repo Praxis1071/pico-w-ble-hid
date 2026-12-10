@@ -2,19 +2,67 @@
 
 Testleri yalnızca kendi Pico W cihazında ve yetkili olduğun hedef bilgisayarda uygula.
 
-## Mevcut firmware
+## 1. Firmware'i yükle ve BLE'yi eşleştir
 
 1. Pico W'yi BOOTSEL modunda bağla.
 2. Depodaki kurulum scriptini çalıştır.
-3. Yükleme tamamlanınca bilgisayarın Bluetooth ayarlarından `PicoW BLE Keyboard` cihazını bul.
-4. Eşleştirme isteğini bilgisayardan onayla.
-5. Bağlantıyı kesip yeniden bağlanmayı ve güç döngüsünden sonra bonding kaydını kontrol et.
+3. Bluetooth ayarlarından `PicoW BLE Keyboard` cihazını bul.
+4. Eşleştirme isteğini hedef bilgisayardan onayla.
+5. BLE bağlantısı kurulduğunda kendiliğinden tuş yazılmadığını doğrula.
 
-**Beklenen davranış:** Bağlantı veya eşleştirme sonrasında otomatik tuş gönderilmez. Otomatik demo tuş dizisi devre dışıdır.
+## 2. USB Serial komutları
 
-## BLE günlükleri
+Pico W'yi USB veri kablosuyla kontrol bilgisayarına bağla. CachyOS'ta seri cihazı bul:
 
-CachyOS üzerinde ayrı terminallerde:
+```bash
+ls /dev/ttyACM*
+```
+
+`picocom` kur ve seri porta bağlan:
+
+```bash
+sudo pacman -S picocom
+picocom -b 115200 /dev/ttyACM0
+```
+
+Aygıt adı farklıysa `/dev/ttyACM0` yerine listelenen yolu kullan. Picocom içinde satır sonuyla şu komutları gönder:
+
+```text
+STATUS
+TEXT Hello from Pico W
+KEY ENTER
+KEY CTRL+L
+KEY TAB
+KEY ESC
+KEY BACKSPACE
+KEY SPACE
+KEY UP
+KEY DOWN
+KEY LEFT
+KEY RIGHT
+```
+
+- `STATUS`: BLE HID bağlantısının komut almaya hazır olup olmadığını gösterir.
+- `TEXT`: US-ASCII karakterlerini BLE klavye girdisi olarak gönderir.
+- `KEY`: izin verilen temel tuşlardan birini gönderir.
+- Türkçe karakterler ve tüm uluslararası klavye düzenleri henüz desteklenmez. Metin eşlemesi US klavye düzenine göredir.
+- Komutlar yalnızca BLE bağlantısı şifreliyse ve hedef HID bildirimlerine abone olmuşsa kuyruğa alınır.
+- Metin komutları ve kuyruk boyutu sınırlıdır; geçersiz karakterler reddedilir.
+
+Seri bağlantıyı kapatmak için picocom'da `Ctrl+A`, ardından `Ctrl+X` kullan.
+
+## 3. Beklenen güvenlik davranışı
+
+- Eşleştirme, bağlanma veya yeniden bağlanma otomatik tuş göndermez.
+- BLE şifrelemesi yoksa komut reddedilir.
+- HID bildirimleri etkin değilse komut reddedilir.
+- Geçersiz komutlar ve US-ASCII dışı karakterler reddedilir.
+- Kuyruk doluysa yeni komut reddedilir.
+- USB bağlantısı yalnızca CDC seri arayüzüdür; USB HID klavye arayüzü oluşturulmaz.
+
+## 4. BLE günlükleri
+
+CachyOS üzerinde:
 
 ```bash
 sudo btmon
@@ -24,7 +72,7 @@ sudo btmon
 journalctl -u bluetooth -f
 ```
 
-Bluetooth bağlantı bilgisi:
+Bluetooth bağlantısını kontrol etmek için:
 
 ```bash
 bluetoothctl
@@ -41,17 +89,12 @@ connect MAC_ADRESI
 info MAC_ADRESI
 ```
 
-## Henüz uygulanmayan testler
+## 5. Sonraki aşamada test edilecekler
 
-Aşağıdaki testler ilgili özellikler depoya eklendikten sonra yapılacaktır:
-
-- USB CDC seri portunun USB HID arayüzü oluşturmadan açılması.
-- Seri komutların sınırlandırılmış protokolle alınması ve geçersiz girdilerin reddedilmesi.
-- BLE bağlantısı şifreli ve HID bildirimleri etkin değilken komutların gönderilmemesi.
 - WPA2 korumalı Wi-Fi AP'nin açılması.
 - Web panelinin parola doğrulaması olmadan komut kabul etmemesi.
-- USB Serial ve web paneli komutlarının aynı BLE HID kuyruğunu kullanması.
-- Tuş basma/bırakma raporlarının doğru sırada gönderilmesi.
-- Wi-Fi trafiği sırasında BLE bağlantısının kararlılığı ve yeniden bağlantı.
+- Web ve USB girdilerinin aynı BLE HID kuyruğunu kullanması.
+- Wi-Fi trafiği sırasında BLE bağlantısının kararlılığı.
+- Gerçek Pico W üzerinde uzun süreli çalışma ve yeniden bağlantı.
 
-Bu özellikler gerçek Pico W üzerinde doğrulanmadan tamamlandı olarak işaretlenmemelidir.
+GitHub Actions derlemesi başarılı olsa bile Wi-Fi/BLE birlikte çalışma ve gerçek donanım testleri ayrıca yapılmalıdır.
