@@ -23,7 +23,7 @@ find_mountpoint() { lsblk -rno MOUNTPOINT "$1" 2>/dev/null | sed -n '1p'; }
 printf '\nPico W BLE HID - build + BOOTSEL installer\n'
 printf '%s\n' '================================================'
 info "Native Pico SDK + BTstack firmware for Pico W."
-required_tools=(bash git cmake python3 make lsblk awk sed nproc arm-none-eabi-gcc)
+required_tools=(bash git cmake python3 make lsblk awk sed nproc arm-none-eabi-gcc arm-none-eabi-g++ arm-none-eabi-objcopy)
 missing_tools=()
 for cmd in "${required_tools[@]}"; do
     command -v "$cmd" >/dev/null 2>&1 || missing_tools+=("$cmd")
@@ -43,6 +43,18 @@ fi
 for cmd in "${required_tools[@]}"; do
     command -v "$cmd" >/dev/null 2>&1 || die "Required command still missing after dependency installation: $cmd"
 done
+
+newlib_archive="$(arm-none-eabi-gcc -print-file-name=libc.a)"
+if [[ ! -f "$newlib_archive" ]]; then
+    warn "ARM newlib C library is missing."
+    if command -v pacman >/dev/null 2>&1; then
+        read -r -p "Install arm-none-eabi-newlib now? [e/H] " answer
+        [[ "$answer" =~ ^([eE]|[eE][vV][eE][tT])$ ]] || die "Install arm-none-eabi-newlib, then rerun."
+        sudo pacman -S --needed arm-none-eabi-newlib
+    else
+        die "Install arm-none-eabi-newlib, then rerun."
+    fi
+fi
 
 if [[ -d "$SDK_DIR/.git" ]]; then
     cached_sdk_tag="$(git -C "$SDK_DIR" describe --tags --exact-match 2>/dev/null || true)"
