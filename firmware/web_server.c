@@ -191,11 +191,21 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         send_response(pcb, "404 Not Found", "application/json", not_found, sizeof(not_found) - 1);
         return;
     }
-    if (!strstr(request, "X-Pico-Auth: " WEB_PASSWORD "\r\n")) {
-        static const char denied[] = "{\"error\":\"unauthorized\"}";
+    uint64_t now_ms = time_us_64() / 1000;
+    if (now_ms < auth_blocked_until_ms) {
+        send_response(pcb, "429 Too Many Requests", "text/plain", "login temporarily locked", 24);
+        return;
+    }
+    if (!strstr(request, "X-Pico-Auth: " WEB_PASSWORD "\\r\\n")) {
+        if (++auth_failures >= 5) {
+            auth_failures = 0;
+            auth_blocked_until_ms = now_ms + 900000;
+        }
+        static const char denied[] = "{\\"error\\":\\"unauthorized\\"}";
         send_response(pcb, "401 Unauthorized", "application/json", denied, sizeof(denied) - 1);
         return;
     }
+    auth_failures = 0;
     char *body = strstr(request, "\r\n\r\n");
     if (!body) {
         send_response(pcb, "400 Bad Request", "text/plain", "bad request", 11);
