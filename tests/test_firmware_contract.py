@@ -28,7 +28,8 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("pico_enable_stdio_uart(pico_w_ble_hid 0)", CMAKE)
         self.assertIn("stdio_getchar_timeout_us", MAIN)
         self.assertNotIn("tud_hid", MAIN)
-        self.assertNotIn("USB HID", MAIN)
+        self.assertNotIn("tinyusb_device", MAIN)
+        self.assertNotIn("tud_hid", MAIN)
 
     def test_serial_commands_are_bounded_and_allowlisted(self):
         self.assertIn("SERIAL_LINE_MAX", MAIN)
