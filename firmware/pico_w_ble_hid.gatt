@@ -1,0 +1,7 @@
+PRIMARY_SERVICE, GAP_SERVICE
+CHARACTERISTIC, GAP_DEVICE_NAME, READ, "PicoW BLE Keyboard"
+CHARACTERISTIC, GAP_APPEARANCE, READ, C1 03
+
+#import <battery_service.gatt>
+#import <device_information_service.gatt>
+#import <hids.gatt>
