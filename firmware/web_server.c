@@ -12,6 +12,7 @@
 #include "pico/time.h"
 #include "lwip/tcp.h"
 #include "lwip/ip4_addr.h"
+#include "lwip/netif.h"
 #include "dhcpserver.h"
 #include "web_server.h"
 
@@ -342,13 +343,19 @@ bool web_server_init(void) {
     IP4_ADDR(ip_2_ip4(&gateway), 192, 168, 4, 1);
     IP4_ADDR(ip_2_ip4(&mask), 255, 255, 255, 0);
     cyw43_arch_lwip_begin();
+    /*
+     * AP mode does not configure the interface's IPv4 address for this
+     * application. Set it before starting DHCP or binding the HTTP server.
+     */
+    netif_set_addr(&cyw43_state.netif[CYW43_ITF_AP],
+                   ip_2_ip4(&gateway), ip_2_ip4(&mask), ip_2_ip4(&gateway));
     dhcp_server_init(&dhcp_server, &cyw43_state.netif[CYW43_ITF_AP], &gateway, &mask);
     http_listener = tcp_new_ip_type(IPADDR_TYPE_V4);
     if (!http_listener) {
         cyw43_arch_lwip_end();
         return false;
     }
-    if (tcp_bind(http_listener, IP_ADDR_ANY, 80) != ERR_OK) {
+    if (tcp_bind(http_listener, &gateway, 80) != ERR_OK) {
         tcp_close(http_listener);
         http_listener = NULL;
         cyw43_arch_lwip_end();
