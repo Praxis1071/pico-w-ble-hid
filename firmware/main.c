@@ -6,9 +6,8 @@
  * BLE HOGP keyboard for Raspberry Pi Pico W (RP2040/CYW43439).
  * Uses Raspberry Pi Pico SDK + BTstack, including flash-backed bonding.
  *
- * The only built-in automation is a harmless browser-address-bar demo:
- * Ctrl+L, type "example.com", press Enter. It does not run shell commands,
- * access credentials, or accept remote macro payloads.
+ * Keyboard reports are intended to be user-triggered through USB CDC or the
+ * local Wi-Fi control panel. USB HID is deliberately not implemented.
  */
 
 #include <stdbool.h>
@@ -30,6 +29,7 @@
 #define KEY_DOWN_MS 35
 #define KEY_GAP_MS 45
 #define START_DELAY_MS 5000
+#define ENABLE_AUTOMATIC_DEMO 0
 
 #define MOD_LEFT_CTRL 0x01
 #define HID_KEY_L 0x0f
@@ -196,6 +196,10 @@ static void schedule_typing(uint32_t delay_ms, tx_state_t next_state) {
 }
 
 static void start_demo_if_ready(void) {
+#if !ENABLE_AUTOMATIC_DEMO
+    /* Never emit keystrokes automatically; wait for an explicit user command. */
+    return;
+#else
     if (demo_started || !input_report_enabled || !link_encrypted ||
         connection_handle == HCI_CON_HANDLE_INVALID) {
         return;
@@ -207,6 +211,7 @@ static void start_demo_if_ready(void) {
     pending_keycode = demo_sequence[0].keycode;
     printf("[HID] Encrypted HID report channel ready; starting local demo.\n");
     schedule_typing(START_DELAY_MS, TX_WAIT_START);
+#endif
 }
 
 static void send_keyboard_report(uint8_t modifier, uint8_t keycode) {
