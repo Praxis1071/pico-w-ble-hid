@@ -1,7 +1,7 @@
 /*
  * Pico W BLE HID Keyboard
  * Copyright (c) 2026 Praxis1071
- * SPDX-License-Identifier: MIT
+ * SPDX-License-Identifier: GPL-3.0-or-later
  *
  * BLE HOGP keyboard for Raspberry Pi Pico W (RP2040/CYW43439).
  * Uses Raspberry Pi Pico SDK + BTstack, including flash-backed bonding.
@@ -276,7 +276,9 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel,
 
         case HCI_EVENT_LE_META:
             if (hci_event_le_meta_get_subevent_code(packet) ==
-                HCI_SUBEVENT_LE_CONNECTION_COMPLETE) {
+                    HCI_SUBEVENT_LE_CONNECTION_COMPLETE ||
+                hci_event_le_meta_get_subevent_code(packet) ==
+                    HCI_SUBEVENT_LE_ENHANCED_CONNECTION_COMPLETE_V1) {
                 if (packet[3] == ERROR_CODE_SUCCESS) {
                     connection_handle = little_endian_read_16(packet, 4);
                     link_encrypted = false;
