@@ -23,21 +23,34 @@ find_mountpoint() { lsblk -rno MOUNTPOINT "$1" 2>/dev/null | sed -n '1p'; }
 printf '\nPico W BLE HID - build + BOOTSEL installer\n'
 printf '%s\n' '================================================'
 info "Native Pico SDK + BTstack firmware for Pico W."
-for cmd in bash git cmake python3 make lsblk awk sed; do
-    command -v "$cmd" >/dev/null 2>&1 || die "Required command missing: $cmd"
+required_tools=(bash git cmake python3 make lsblk awk sed nproc arm-none-eabi-gcc)
+missing_tools=()
+for cmd in "${required_tools[@]}"; do
+    command -v "$cmd" >/dev/null 2>&1 || missing_tools+=("$cmd")
 done
 
-if ! command -v arm-none-eabi-gcc >/dev/null 2>&1; then
-    warn "ARM embedded compiler is missing."
+if (("${#missing_tools[@]}" > 0)); then
+    warn "Missing build tools: ${missing_tools[*]}"
     if command -v pacman >/dev/null 2>&1; then
-        read -r -p "Install build dependencies with pacman (sudo required)? [e/H] " answer
-        [[ "$answer" =~ ^([eE]|[eE][vV][eE][tT])$ ]] || die "Install cmake git python make arm-none-eabi-gcc arm-none-eabi-newlib arm-none-eabi-binutils, then rerun."
-        sudo pacman -S --needed cmake git python make arm-none-eabi-gcc arm-none-eabi-newlib arm-none-eabi-binutils
+        read -r -p "Install CachyOS/Arch build dependencies with pacman (sudo required)? [e/H] " answer
+        [[ "$answer" =~ ^([eE]|[eE][vV][eE][tT])$ ]] || die "Install base-devel cmake git python util-linux gawk sed arm-none-eabi-gcc arm-none-eabi-newlib arm-none-eabi-binutils, then rerun."
+        sudo pacman -S --needed base-devel cmake git python util-linux gawk sed arm-none-eabi-gcc arm-none-eabi-newlib arm-none-eabi-binutils
     else
-        die "Install CMake, Git, Python 3, Make, arm-none-eabi-gcc and arm-none-eabi-newlib."
+        die "Install CMake, Git, Python 3, Make, util-linux, gawk, sed and the ARM bare-metal GCC/newlib toolchain."
     fi
 fi
-command -v arm-none-eabi-gcc >/dev/null 2>&1 || die "arm-none-eabi-gcc is still unavailable."
+
+for cmd in "${required_tools[@]}"; do
+    command -v "$cmd" >/dev/null 2>&1 || die "Required command still missing after dependency installation: $cmd"
+done
+
+if [[ -d "$SDK_DIR/.git" ]]; then
+    cached_sdk_tag="$(git -C "$SDK_DIR" describe --tags --exact-match 2>/dev/null || true)"
+    if [[ "$cached_sdk_tag" != "$SDK_VERSION" ]]; then
+        warn "Cached Pico SDK is not v$SDK_VERSION; replacing it."
+        rm -rf "$SDK_DIR"
+    fi
+fi
 
 warn "Put the Pico W into BOOTSEL mode: unplug USB, hold BOOTSEL, reconnect USB, then release."
 read -r -p "Is the Pico W connected in BOOTSEL mode? [e/H] " answer
