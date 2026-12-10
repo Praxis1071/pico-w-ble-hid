@@ -182,7 +182,6 @@ static const char *find_header_ci(const char *haystack, const char *needle) {
         while (i < n && p[i] &&
                tolower((unsigned char)p[i]) == tolower((unsigned char)needle[i])) i++;
         if (i == n) return p;
-        if (p[0] == '\\r' && p[1] == '\\n') break;
     }
     return NULL;
 }
@@ -208,7 +207,9 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         send_response(pcb, "429 Too Many Requests", "text/plain", "login temporarily locked", 24);
         return;
     }
-    if (!strstr(request, "X-Pico-Auth: " WEB_PASSWORD "\r\n")) {
+    char auth_header[40];
+    snprintf(auth_header, sizeof(auth_header), "x-pico-auth: %s\r\n", WEB_PASSWORD);
+    if (!find_header_ci(request, auth_header)) {
         if (++auth_failures >= 5) {
             auth_failures = 0;
             auth_blocked_until_ms = now_ms + 900000;
