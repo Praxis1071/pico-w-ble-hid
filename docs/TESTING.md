@@ -66,7 +66,37 @@ QUIT
 
 İnteraktif terminalden çıkmak için `QUIT` yaz veya `Ctrl+C` kullan.
 
-## 3. Beklenen güvenlik davranışı
+## 3. CachyOS/Arch: USB seri port izin hatası
+
+`[Errno 13] Permission denied: '/dev/ttyACM0'` hatası, kullanıcı hesabının Pico W'nin seri portunu açma izni olmadığında görülür.
+
+1. Kullanıcını `uucp` grubuna ekle:
+
+   ```bash
+   sudo usermod -aG uucp $USER
+   ```
+
+2. Değişikliğin etkinleşmesi için masaüstü oturumundan tamamen çıkıp tekrar giriş yap. Oturumu kapatmadan geçici olarak denemek istersen:
+
+   ```bash
+   newgrp uucp
+   python picousb.py
+   ```
+
+   `newgrp uucp` yeni bir kabuk açar; `python picousb.py` komutunu bu yeni kabuğun içinde çalıştır.
+
+3. Gerekirse izinleri doğrula:
+
+   ```bash
+   stat -c '%A %U:%G %n' /dev/ttyACM0
+   id -nG
+   ```
+
+   Seri cihazın sahibi/grubu `root:uucp` olmalı ve `id -nG` çıktısında `uucp` bulunmalı.
+
+Bu ayarları yaptıktan sonra araç normal kullanıcı olarak çalışmalıdır. `sudo python picousb.py` kullanmak gerekli değildir ve önerilmez.
+
+## 4. Beklenen güvenlik davranışı
 
 - Eşleştirme, bağlanma veya yeniden bağlanma otomatik tuş göndermez.
 - BLE şifrelemesi yoksa komut reddedilir.
@@ -75,7 +105,7 @@ QUIT
 - Kuyruk doluysa yeni komut reddedilir.
 - USB bağlantısı yalnızca CDC seri arayüzüdür; USB HID klavye arayüzü oluşturulmaz.
 
-## 4. BLE günlükleri
+## 5. BLE günlükleri
 
 CachyOS üzerinde:
 
@@ -101,7 +131,7 @@ connect MAC_ADRESI
 info MAC_ADRESI
 ```
 
-## 5. Wi-Fi paneli testleri
+## 6. Wi-Fi paneli testleri
 
 1. Telefonda/ikinci bilgisayarda `PicoW-BLE-HID` ağına bağlan; WPA2 parolası `pico-w-setup`.
 2. Tarayıcıda `http://192.168.4.1/` adresini aç.
@@ -112,7 +142,7 @@ info MAC_ADRESI
 
 AP ve panel parolaları kaynak kodda varsayılan değer olarak yer alır; gerçek cihazında bunları değiştir. Wi-Fi ve BLE'nin aynı anda çalışması gerçek cihazda doğrulanmalıdır.
 
-## 6. Sonraki aşamada test edilecekler
+## 7. Sonraki aşamada test edilecekler
 
 - WPA2 korumalı Wi-Fi AP'nin açılması.
 - Web panelinin parola doğrulaması olmadan komut kabul etmemesi.
