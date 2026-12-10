@@ -45,7 +45,7 @@ chmod +x scripts/install.sh
 ./scripts/install.sh
 ```
 
-Script CachyOS/Arch üzerinde gerekli araçları kontrol eder, Pico SDK v2.3.0 ve alt modüllerini indirir, firmware'i derler ve UF2 dosyasını BOOTSEL sürücüsüne kopyalar.
+Script CachyOS/Arch üzerinde gerekli araçları kontrol eder, Pico SDK v2.3.1 ve alt modüllerini indirir, firmware'i derler ve UF2 dosyasını BOOTSEL sürücüsüne kopyalar.
 
 Ayrıntılar: [Kurulum belgesi](docs/INSTALLATION.md).
 
