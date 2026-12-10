@@ -18,7 +18,7 @@
 #define AP_SSID "PicoW-BLE-HID"
 #define AP_PASSWORD "pico-w-setup"
 #define WEB_PASSWORD "1453"
-#define HTTP_BUFFER_SIZE 512
+#define HTTP_BUFFER_SIZE 640
 #define HTTP_BODY_MAX 300
 #define AP_IP "192.168.4.1"
 
@@ -107,6 +107,7 @@ static void flush_response(struct tcp_pcb *pcb) {
         tcp_arg(pcb, NULL);
         tcp_recv(pcb, NULL);
         tcp_sent(pcb, NULL);
+        tcp_poll(pcb, NULL, 0);
         tcp_err(pcb, NULL);
         if (tcp_close(pcb) == ERR_OK) {
             client_active = false;
