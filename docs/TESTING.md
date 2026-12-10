@@ -94,11 +94,16 @@ connect MAC_ADRESI
 info MAC_ADRESI
 ```
 
-## 5. Wi-Fi paneli testleri (geliştirme aşamasında)
+## 5. Wi-Fi paneli testleri
 
-- SSID ve WPA2 erişim noktası parolası firmware ayarlarıyla belirlenir.
-- Web paneline `http://192.168.4.1/` üzerinden erişilmesi hedeflenir.
-- Panel parolası başlangıçta `1453` olur; halka açık kaynak kodda yer aldığı için güçlü bir sır değildir.
+1. Telefonda/ikinci bilgisayarda `PicoW-BLE-HID` ağına bağlan; WPA2 parolası `pico-w-setup`.
+2. Tarayıcıda `http://192.168.4.1/` adresini aç.
+3. Panel parolası `1453` ile giriş yap.
+4. BLE klavye hedef bilgisayara bağlı ve hazır değilken metin/tuş komutlarının reddedildiğini doğrula.
+5. BLE hazır olduğunda kısa bir metni ve birkaç temel tuşu açıkça gönder.
+6. Yanlış panel parolasıyla API isteğinin reddedildiğini doğrula.
+
+AP ve panel parolaları kaynak kodda varsayılan değer olarak yer alır; gerçek cihazında bunları değiştir. Wi-Fi ve BLE'nin aynı anda çalışması gerçek cihazda doğrulanmalıdır.
 
 ## 6. Sonraki aşamada test edilecekler
 
