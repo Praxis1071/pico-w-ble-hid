@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "pico/cyw43_arch.h"
+#include "pico/time.h"
 #include "lwip/tcp.h"
 #include "lwip/ip4_addr.h"
 #include "dhcpserver.h"
@@ -25,6 +26,8 @@ static struct tcp_pcb *http_listener;
 static bool client_active;
 static char pending_command[96];
 static volatile bool command_pending;
+static uint8_t auth_failures;
+static uint64_t auth_blocked_until_ms;
 
 static const char page[] =
 "<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
