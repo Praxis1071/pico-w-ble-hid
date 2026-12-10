@@ -22,7 +22,8 @@ jobs:
 
       - name: Validate host tools
         run: |
-          bash -n scripts/install-host-tool.sh picoctl
+          bash -n scripts/install-host-tool.sh
+          bash -n picoctl
           python3 -m py_compile tools/picoctl.py
 
       - name: Run source contract tests
