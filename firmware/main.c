@@ -320,6 +320,7 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel,
                     input_report_enabled = false;
                     report_notifications_enabled = false;
                     boot_notifications_enabled = false;
+                    protocol_mode = 1;
                     demo_started = false;
                     tx_state = TX_IDLE;
                     printf("[BLE] Central connected; requesting pairing/encryption.\n");
