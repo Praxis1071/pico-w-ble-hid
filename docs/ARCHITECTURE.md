@@ -26,7 +26,7 @@ USB HID arayüzü oluşturulmaz. USB yalnızca seri komut kanalıdır.
 
 Bilgisayarda çalışan tek dosyalık Python aracı `pyserial` ile Pico W'nin CDC portunu otomatik bulur ve açar. `python picousb.py` interaktif terminali başlatır. `python picousb.py "Hello"` tek seferlik metin gönderir; `STATUS` ve `KEY ENTER` gibi protokol komutları da tek seferlik kullanılabilir. Port gerekirse `--port` ile seçilir.
 
-Araç yalnızca izin verilen `TEXT`, `KEY` ve `STATUS` protokolünü seri porta yollar. USB HID arayüzü yoktur. Bağlantı açılması kendi başına hiçbir tuş göndermez. Tek Python bağımlılığı `requirements.txt` içinde tanımlıdır; sanal ortam veya kurulum betiği gerekmez.
+Araç yalnızca izin verilen `TEXT`, `KEY` ve `STATUS` protokolünü seri porta yollar. USB HID arayüzü yoktur. Bağlantı açılması kendi başına hiçbir tuş göndermez. `pyserial` bağımlılığı kök dizindeki `install.sh` tarafından sistem paket yöneticisiyle kontrol edilir ve kurulur.
 
 ## Wi-Fi ve web paneli
 
