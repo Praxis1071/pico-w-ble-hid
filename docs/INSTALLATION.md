@@ -41,7 +41,7 @@ chmod +x scripts/install.sh
 Script şu işlemleri yapar:
 
 1. Gerekli derleme araçlarını kontrol eder.
-2. Raspberry Pi Pico SDK v2.3.0 ve alt modüllerini indirir.
+2. Raspberry Pi Pico SDK v2.3.1 ve alt modüllerini indirir.
 3. BLE/HOGP firmware'ini yerel olarak derler.
 4. UF2 dosyasını BOOTSEL sürücüsüne kopyalar.
 5. Pico W otomatik yeniden başlar.
@@ -77,7 +77,7 @@ Bu test aktif bir tarayıcı penceresinde adres çubuğunu açıp example.com ad
 - **RPI-RP2 bulunamıyor:** BOOTSEL düğmesini basılı tutarak USB'ye yeniden bağlan; veri kablosu kullan.
 - **Sürücü bağlanmıyor:** Dosya yöneticisinden RPI-RP2 sürücüsünü bağla ve Enter'a bas.
 - **ARM derleyicisi bulunamıyor:** Scriptin paket kurulum isteğini onayla veya Arch paketlerini elle kur.
-- **CMake/derleme hatası:** Hata çıktısının tamamını kaydet; SDK sürümü v2.3.0 olmalı.
+- **CMake/derleme hatası:** Hata çıktısının tamamını kaydet; SDK sürümü v2.3.1 olmalı.
 - **Bluetooth cihazı görünmüyor:** Pico W'nin yeniden başladığını kontrol et.
 - **Eşleştirme sonrası bağlantı kurulamıyor:** Bilgisayardaki eski PicoW BLE Keyboard kaydını kaldırıp yeniden eşleştir.
 - **Otomatik demo çalışmıyor:** Bilgisayarda cihazın bağlı ve eşleştirilmiş olduğunu, HID bildirimlerinin etkin olduğunu ve aktif bir tarayıcı penceresi açık olduğunu kontrol et.
