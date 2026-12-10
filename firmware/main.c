@@ -139,7 +139,7 @@ static void start_advertising(void) {
         0x07,
         0x00
     );
-    gap_advertisements_set_data(sizeof(advertising_data), advertising_data);
+    gap_advertisements_set_data(sizeof(advertising_data), (uint8_t *) advertising_data);
     gap_advertisements_enable(1);
     printf("[BLE] Advertising as %s\n", DEVICE_NAME);
 }
