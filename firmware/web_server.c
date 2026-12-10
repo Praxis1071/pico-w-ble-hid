@@ -170,6 +170,10 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         send_response(pcb, "400 Bad Request", "text/plain", "unknown action", 14);
         return;
     }
+    if (!firmware_hid_ready()) {
+        send_response(pcb, "409 Conflict", "text/plain", "BLE HID is not ready", 20);
+        return;
+    }
     if (command_pending) {
         send_response(pcb, "429 Too Many Requests", "text/plain", "busy; retry", 11);
         return;
@@ -239,17 +243,26 @@ bool web_server_init(void) {
     ip_addr_t gateway, mask;
     IP4_ADDR(ip_2_ip4(&gateway), 192, 168, 4, 1);
     IP4_ADDR(ip_2_ip4(&mask), 255, 255, 255, 0);
+    cyw43_arch_lwip_begin();
     dhcp_server_init(&dhcp_server, &cyw43_state.netif[CYW43_ITF_AP], &gateway, &mask);
     http_listener = tcp_new_ip_type(IPADDR_TYPE_V4);
-    if (!http_listener) return false;
+    if (!http_listener) {
+        cyw43_arch_lwip_end();
+        return false;
+    }
     if (tcp_bind(http_listener, IP_ADDR_ANY, 80) != ERR_OK) {
         tcp_close(http_listener);
         http_listener = NULL;
+        cyw43_arch_lwip_end();
         return false;
     }
     http_listener = tcp_listen_with_backlog(http_listener, 2);
-    if (!http_listener) return false;
+    if (!http_listener) {
+        cyw43_arch_lwip_end();
+        return false;
+    }
     tcp_accept(http_listener, http_accept);
+    cyw43_arch_lwip_end();
     printf("[Wi-Fi] AP: %s | WPA2: %s | panel: http://%s/ | panel password: %s\n",
            AP_SSID, AP_PASSWORD, AP_IP, WEB_PASSWORD);
     return true;
