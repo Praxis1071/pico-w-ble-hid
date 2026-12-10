@@ -27,6 +27,21 @@ class HostToolContractTests(unittest.TestCase):
         self.assertIn("len(payload) > 90", TOOL)
         self.assertIn("payload.isascii()", TOOL)
         self.assertIn("ord(char) < 32", TOOL)
+        self.assertIn("Turkish/Unicode characters are not supported", TOOL)
+
+    def test_interactive_mode_accepts_plain_text_and_quoted_text(self):
+        self.assertIn("ordinary input is treated as text", TOOL)
+        self.assertIn("payload[1:-1]", TOOL)
+        self.assertIn("Type text directly", TOOL)
+
+    def test_port_picker_prefers_usb_serial_devices(self):
+        self.assertIn("Prefer USB serial devices", TOOL)
+        self.assertIn('"/dev/ttyACM"', TOOL)
+        self.assertIn('"/dev/ttyUSB"', TOOL)
+
+    def test_permission_error_has_arch_guidance(self):
+        self.assertIn("sudo usermod -aG uucp $USER", TOOL)
+        self.assertIn("Do not run picousb.py with sudo", TOOL)
 
     def test_no_shell_or_automatic_input(self):
         self.assertNotIn("subprocess", TOOL)
