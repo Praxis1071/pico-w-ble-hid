@@ -60,7 +60,7 @@ if [[ -d "$SDK_DIR/.git" ]]; then
     cached_sdk_tag="$(git -C "$SDK_DIR" describe --tags --exact-match 2>/dev/null || true)"
     if [[ "$cached_sdk_tag" != "$SDK_VERSION" ]]; then
         warn "Cached Pico SDK is not v$SDK_VERSION; replacing it."
-        rm -rf "$SDK_DIR"
+        rm -rf "$SDK_DIR" "$BUILD_DIR"
     fi
 fi
 
@@ -92,6 +92,7 @@ fi
 
 mkdir -p "$CACHE_ROOT"
 if [[ ! -d "$SDK_DIR/.git" ]]; then
+    rm -rf "$SDK_DIR"
     info "Downloading Pico SDK v$SDK_VERSION and submodules..."
     git clone --depth 1 --branch "$SDK_VERSION" --recurse-submodules --shallow-submodules "$SDK_URL" "$SDK_DIR"
 else
