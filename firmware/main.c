@@ -318,10 +318,13 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel,
             break;
 
         case HCI_EVENT_ENCRYPTION_CHANGE:
-            if (packet[2] == ERROR_CODE_SUCCESS) {
-                hci_con_handle_t event_handle = little_endian_read_16(packet, 3);
+        case HCI_EVENT_ENCRYPTION_CHANGE_V2:
+            if (hci_event_encryption_change_get_status(packet) == ERROR_CODE_SUCCESS) {
+                hci_con_handle_t event_handle =
+                    hci_event_encryption_change_get_connection_handle(packet);
                 if (event_handle == connection_handle) {
-                    link_encrypted = packet[5] != 0;
+                    link_encrypted =
+                        hci_event_encryption_change_get_encryption_enabled(packet) != 0;
                     printf("[BLE] Link encryption: %s\n",
                            link_encrypted ? "enabled" : "disabled");
                     if (link_encrypted) {
