@@ -29,7 +29,7 @@
 #define ADV_INTERVAL_MAX 0x0060
 #define KEY_DOWN_MS 35
 #define KEY_GAP_MS 45
-#define START_DELAY_MS 1200
+#define START_DELAY_MS 5000
 
 #define MOD_LEFT_CTRL 0x01
 #define HID_KEY_L 0x0f
