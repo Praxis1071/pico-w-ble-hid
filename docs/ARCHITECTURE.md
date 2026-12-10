@@ -30,15 +30,15 @@ Bilgisayarda çalışan küçük Python terminal aracı `pyserial` ile Pico W'ni
 
 ### Wi-Fi ve web paneli
 
-Pico W kendi Wi-Fi erişim noktasını açar. Telefon veya bilgisayar bu ağa bağlanıp yerel web paneline erişir. Panel metin girişi ve temel tuş kontrolleri sağlar; durum bilgisi BLE bağlantısının hazır olup olmadığını gösterir.
+Pico W WPA2 korumalı `PicoW-BLE-HID` erişim noktasını açar. Hafif DHCP sunucusu istemcilere adres verir; lwIP raw TCP API ile port 80 üzerinde küçük bir HTTP sunucusu çalışır. Harici web framework'ü, CDN, font veya görsel kullanılmaz. Panel metin girişi, temel tuşlar ve BLE hazır durumunu gösterir. HTTP POST istekleri panel parolasını `X-Pico-Auth` başlığında doğrular; URL/query string içine parola yazılmaz. Komutlar web callback içinde doğrudan BLE kuyruğuna eklenmez; kısa bir bekleyen-komut alanından BLE servis döngüsüne aktarılır.
 
-İstenen başlangıç web parolası `1453`'tür. Bu değer herkese açık depoda gizli sayılamaz; yalnızca ilk kurulum kolaylığıdır. AP için bundan ayrı bir WPA2 parolası kullanılmalı ve panel parolası değiştirilebilir olmalıdır. Kimlik doğrulama olmadan HTTP üzerinden tuş gönderilmemelidir.
+İstenen başlangıç web parolası `1453`'tür. AP parolası ayrıdır (`pico-w-setup`). Her iki değer de herkese açık kaynakta bulunduğundan özel/üretim parolası değildir; kullanıcı bunları `firmware/web_server.c` içinde değiştirmelidir. Panel parolası hiçbir zaman URL'ye eklenmez ve kimlik doğrulama olmadan HTTP üzerinden tuş gönderilmez.
 
 ## Teknik notlar
 
 Pico SDK, Pico W için BTstack BLE ve CYW43/lwIP ağ bileşenlerini ayrı kütüphaneler olarak sunar. SDK dokümantasyonunda AP modu ve lwIP HTTP sunucu kütüphanesi bulunur. Ancak aynı CYW43 donanımının BLE ve Wi-Fi yükü altındaki birlikte çalışma davranışı bu projede gerçek cihazda ölçülmelidir. Bu nedenle AP + BLE birlikte çalışması doğrulanmadan destekleniyor ilan edilmeyecektir.
 
-HTTP sunucusu için lwIP raw API ve küçük, flash içine gömülü statik HTML tercih edilmelidir. Büyük web framework'leri veya gereksiz bağımlılıklar eklenmemelidir.
+HTTP sunucusu lwIP raw TCP API ve flash içine gömülü küçük HTML ile uygulanmıştır. Bu tercih RAM kullanımını ve bağımlılıkları düşük tutar. Wi-Fi ve BLE aynı CYW43 yongasını kullandığı için eşzamanlı çalışma CI derlemesiyle kanıtlanamaz; gerçek Pico W üzerinde stres testi gerekir.
 
 ## Yol haritası
 
