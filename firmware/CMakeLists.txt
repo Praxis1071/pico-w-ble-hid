@@ -27,4 +27,7 @@ pico_btstack_make_gatt_header(pico_w_ble_hid PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/pico_w_ble_hid.gatt
 )
 
+pico_enable_stdio_usb(pico_w_ble_hid 1)
+pico_enable_stdio_uart(pico_w_ble_hid 0)
+
 pico_add_extra_outputs(pico_w_ble_hid)
