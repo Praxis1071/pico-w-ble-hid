@@ -52,6 +52,17 @@ Otomatik tuş gönderimi, yalnızca kullanıcının sahibi olduğu veya test iç
 - [Geliştirme yol haritası](docs/ROADMAP.md)
 - [Kurulum (Linux / CachyOS)](docs/INSTALLATION.md)
 
+## İlk kurulum (Linux / CachyOS)
+
+İlk firmware kurulumu için depodaki script kullanılabilir:
+
+```bash
+chmod +x scripts/install.sh
+./scripts/install.sh
+```
+
+Script BOOTSEL modundaki Pico W'ye resmî MicroPython firmware'ini yükler ve BLE API'sini kontrol eder. Ayrıntılar: [Kurulum belgesi](docs/INSTALLATION.md). HID uygulaması henüz hazır olmadığı için bu script şu an yalnızca firmware/BLE ön kontrolünü yapar.
+
 ## Geliştirme durumu
 
 Bu depo başlangıç aşamasındadır. Pico W üzerinde doğrulanmış bir BLE HID uygulaması henüz mevcut değil. Donanım ve firmware uyumluluğu doğrulanmadan çalışan sürüm veya kurulum kolaylığı iddiasında bulunulmayacaktır.
