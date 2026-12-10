@@ -117,9 +117,9 @@ static void flush_response(struct tcp_pcb *pcb) {
 static void send_response(struct tcp_pcb *pcb, const char *status,
                           const char *type, const char *body, size_t length) {
     int n = snprintf(client.response_header, sizeof(client.response_header),
-        "HTTP/1.1 %s\\r\\nContent-Type: %s\\r\\nContent-Length: %u\\r\\n"
-        "Connection: close\\r\\nCache-Control: no-store\\r\\n"
-        "X-Content-Type-Options: nosniff\\r\\n\\r\\n",
+        "HTTP/1.1 %s\r\nContent-Type: %s\r\nContent-Length: %u\r\n"
+        "Connection: close\r\nCache-Control: no-store\r\n"
+        "X-Content-Type-Options: nosniff\r\n\r\n",
         status, type, (unsigned)length);
     if (n <= 0 || (size_t)n >= sizeof(client.response_header)) {
         tcp_abort(pcb);
