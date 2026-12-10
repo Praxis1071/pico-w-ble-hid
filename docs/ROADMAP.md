@@ -8,7 +8,7 @@ MicroPython RP2 bonding sınırlaması nedeniyle yerel Pico SDK + BTstack mimari
 
 - [x] Pico W için resmî BLE/HOGP örneklerini ve SDK kabiliyetlerini araştır.
 - [x] Pico SDK + BTstack tabanlı firmware iskeletini oluştur.
-- [ ] Firmware'i GitHub Actions üzerinde başarıyla derle.
+- [x] Firmware'i GitHub Actions üzerinde başarıyla derle (Pico W UF2 build başarılı).
 - [ ] Gerçek Pico W üzerinde BLE reklamını doğrula.
 
 ## Aşama 2 — BLE HID klavye
