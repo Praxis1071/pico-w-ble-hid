@@ -20,6 +20,11 @@ jobs:
       - name: Validate installer syntax
         run: bash -n scripts/install.sh
 
+      - name: Validate host tools
+        run: |
+          bash -n scripts/install-host-tool.sh picoctl
+          python3 -m py_compile tools/picoctl.py
+
       - name: Run source contract tests
         run: python3 -m unittest discover -s tests -v
 
