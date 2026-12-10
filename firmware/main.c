@@ -22,6 +22,7 @@
 #include "ble/gatt-service/battery_service_server.h"
 #include "ble/gatt-service/device_information_service_server.h"
 #include "pico_w_ble_hid.h"
+#include "web_server.h"
 
 #define DEVICE_NAME "PicoW BLE Keyboard"
 #define ADV_INTERVAL_MIN 0x0030
@@ -206,42 +207,42 @@ static bool map_named_key(const char *name, key_stroke_t *out) {
     return true;
 }
 
-static void process_serial_command(char *line) {
+static bool process_serial_command(char *line) {
     key_stroke_t staged[KEY_QUEUE_CAPACITY];
     size_t count = 0;
 
     if (strcmp(line, "STATUS") == 0) {
         printf("[STATUS] BLE=%s queue=%u\n", hid_ready() ? "ready" : "not-ready", queue_count);
-        return;
+        return true;
     }
     if (strncmp(line, "TEXT ", 5) == 0) {
         const char *text = line + 5;
         size_t len = strlen(text);
         if (len == 0 || len > KEY_QUEUE_CAPACITY) {
             printf("[ERR] TEXT length must be 1..%u characters\n", KEY_QUEUE_CAPACITY);
-            return;
+            return false;
         }
         for (size_t i = 0; i < len; i++) {
             if (!map_ascii(text[i], &staged[count])) {
                 printf("[ERR] Unsupported character at position %u (US ASCII only)\n", (unsigned)(i + 1));
-                return;
+                return false;
             }
             count++;
         }
     } else if (strncmp(line, "KEY ", 4) == 0) {
         if (!map_named_key(line + 4, &staged[0])) {
             printf("[ERR] Unknown key name\n");
-            return;
+            return false;
         }
         count = 1;
     } else {
         printf("[ERR] Use TEXT <ASCII>, KEY <name>, or STATUS\n");
-        return;
+        return false;
     }
 
     if (!hid_ready()) {
         printf("[ERR] BLE HID is not connected, encrypted, and subscribed\n");
-        return;
+        return false;
     }
     if (!append_strokes(staged, count)) {
         printf("[ERR] Queue full; retry with a shorter command\n");
@@ -280,7 +281,7 @@ static void send_keyboard_report(uint8_t modifier, uint8_t keycode) {
     }
 }
 
-static void service_timer_handler(btstack_timer_source_t *timer) {
+bool firmware_hid_ready(void) {\n    return hid_ready();\n}\n\nstatic void service_timer_handler(btstack_timer_source_t *timer) {
     (void)timer;
     for (unsigned i = 0; i < 32; i++) {
         int ch = stdio_getchar_timeout_us(0);
@@ -495,7 +496,7 @@ int main(void) {
     printf("Keys: ENTER, TAB, ESC, BACKSPACE, SPACE, UP, DOWN, LEFT, RIGHT, CTRL+L\n");
     printf("Keystrokes require an encrypted BLE connection and HID subscription.\n");
 
-    setup_ble();
+    if (!web_server_init()) {\n        panic("Wi-Fi AP / HTTP server initialization failed");\n    }\n\n    setup_ble();
     btstack_run_loop_set_timer_handler(&service_timer, service_timer_handler);
     btstack_run_loop_set_timer(&service_timer, 10);
     btstack_run_loop_add_timer(&service_timer);
