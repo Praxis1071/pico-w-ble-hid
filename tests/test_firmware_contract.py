@@ -5,6 +5,8 @@ ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "firmware" / "main.c").read_text()
 GATT = (ROOT / "firmware" / "pico_w_ble_hid.gatt").read_text()
 CMAKE = (ROOT / "firmware" / "CMakeLists.txt").read_text()
+WEB = (ROOT / "firmware" / "web_server.c").read_text()
+DHCP = (ROOT / "firmware" / "dhcpserver.c").read_text()
 
 class FirmwareContractTests(unittest.TestCase):
     def test_hogp_keyboard_service_is_registered(self):
@@ -46,6 +48,19 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertNotIn("start_demo_if_ready", MAIN)
         self.assertNotIn("system(", MAIN)
         self.assertNotIn("popen(", MAIN)
+
+    def test_wifi_panel_is_wpa2_and_password_protected(self):
+        self.assertIn('AP_SSID "PicoW-BLE-HID"', WEB)
+        self.assertIn('AP_PASSWORD "pico-w-setup"', WEB)
+        self.assertIn('WEB_PASSWORD "1453"', WEB)
+        self.assertIn('"X-Pico-Auth: "', WEB)
+        self.assertIn("auth_blocked_until_ms", WEB)
+        self.assertIn("cyw43_arch_enable_ap_mode", WEB)
+        self.assertIn("dhcp_server_init", WEB)
+        self.assertIn("tcp_new_ip_type", WEB)
+        self.assertIn("web_server_take_command", MAIN)
+        self.assertIn("pico_cyw43_arch_lwip_threadsafe_background", CMAKE)
+        self.assertIn("DHCPREQUEST", DHCP)
 
     def test_disconnect_resets_and_restarts_advertising(self):
         self.assertIn("HCI_EVENT_DISCONNECTION_COMPLETE", MAIN)
