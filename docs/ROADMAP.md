@@ -1,45 +1,47 @@
 # Geliştirme Yol Haritası
 
-Bu yol haritası hedeflenen işleri tanımlar. Bir aşama, yalnızca gerçek Pico W donanımında doğrulandıktan sonra tamamlanmış kabul edilir.
+Aşamalar kaynak kodu, otomatik derleme ve gerçek donanım doğrulamasını birbirinden ayırır. Kodun depoya eklenmesi, donanımda çalıştığı anlamına gelmez.
 
-## Aşama 1 — Pico W BLE temelini doğrulama
+## Aşama 1 — Platform ve BLE yığını
 
-- Pico W için uygun MicroPython firmware ve BLE API desteğini belirle.
-- BLE reklamı ve bağlantı olaylarını küçük bir test uygulamasıyla doğrula.
-- Kullanılan firmware sürümünü ve kurulum adımlarını belgele.
+MicroPython RP2 bonding sınırlaması nedeniyle yerel Pico SDK + BTstack mimarisine geçildi.
+
+- [x] Pico W için resmî BLE/HOGP örneklerini ve SDK kabiliyetlerini araştır.
+- [x] Pico SDK + BTstack tabanlı firmware iskeletini oluştur.
+- [ ] Firmware'i GitHub Actions üzerinde başarıyla derle.
+- [ ] Gerçek Pico W üzerinde BLE reklamını doğrula.
 
 ## Aşama 2 — BLE HID klavye
 
-- HOGP HID servisini ve klavye raporlarını uygula.
-- Bilgisayarda cihazın BLE klavye olarak keşfedilmesini doğrula.
-- Eşleştirme ve bağlantıyı test et.
-- Tuş basma/bırakma raporlarını doğrula.
+- [x] HOGP GATT tanımını ekle.
+- [x] Klavye HID report descriptor ve basma/bırakma akışını ekle.
+- [x] BLE Secure Connections + bonding yapılandırmasını ekle.
+- [x] Flash tabanlı bonding depolamasını Pico SDK BTstack entegrasyonuna bağla.
+- [ ] Linux/BlueZ üzerinde ilk pairing ve HID klavye tanımayı doğrula.
+- [ ] Gerçek tuş raporlarını doğrula.
 
 ## Aşama 3 — Bağlantıda otomatik HID
 
-- BLE bağlantı olayında HID işlevini otomatik etkinleştir.
-- Yapılandırılmış zararsız test tuş dizisini otomatik gönder.
-- Bilgisayarda ek başlatma veya eşleştirme sonrası onay gerekmeyen akışı doğrula.
-- Bağlantı kesilmesi ve yeniden bağlantı senaryolarını test et.
+- [x] Şifreleme ve HID report aboneliği koşullarını birlikte kontrol et.
+- [x] Sabit, zararsız example.com test dizisini ekle.
+- [x] Tuş basma/bırakma zamanlamasını ve disconnect temizliğini ekle.
+- [ ] Gerçek bilgisayarda otomatik demo ve reconnect davranışını doğrula.
 
-## Aşama 4 — Kurulum ve kullanım kolaylığı
+## Aşama 4 — Kurulum
 
-İlk kurulum scriptinin başlangıç sürümü ve kurulum belgesi eklendi. Script, resmî MicroPython UF2 dosyasını indirir ve BLE API'sini kontrol eder.
-
-- Gerçek Pico W donanımında kurulum ve BLE kontrolü henüz test edilmedi.
-- HID uygulaması hazır olduğunda Python dosyalarını otomatik yükleme adımı eklenecek.
-- Gerekli Python dosyalarını ve klasör yapısını düzenle.
-- Pico W'ye dosya kopyalama ve çalıştırma adımlarını yaz.
-- İlk kurulumdan temiz başlangıca kadar süreci tekrar test et.
-- Sorun giderme belgesi ekle.
+- [x] CachyOS/Arch için BOOTSEL build + flash scriptini ekle.
+- [x] Pico SDK v2.3.0 indirme ve CMake derleme adımlarını ekle.
+- [x] Kurulum ve sorun giderme belgesini ekle.
+- [x] GitHub Actions firmware build iş akışını ekle.
+- [ ] Temiz CachyOS ortamında scripti ve UF2 yüklemesini doğrula.
 
 ## Aşama 5 — Kararlılık ve uyumluluk
 
-- Uzun süreli bağlantı ve tekrarlı yeniden bağlantı testleri yap.
-- Linux/BlueZ üzerinde temel uyumluluğu doğrula.
-- Uygun donanım ve test imkânı olduğunda diğer işletim sistemlerini değerlendir.
-- Sürüm ve test sonuçlarını yayımla.
+- [ ] Uzun süreli bağlantı ve tekrarlı yeniden bağlantı testleri.
+- [ ] Linux/BlueZ uyumluluk testi.
+- [ ] Windows uyumluluğu (Linux testleri başarılı olduktan sonra).
+- [ ] Sürüm ve test raporu yayımlama.
 
-## Öncelik
+## Tamamlanma ölçütü
 
-Öncelik, Pico W üzerinde çalışan en küçük ve güvenilir BLE HID klavye uygulamasıdır. Ek özellikler temel bağlantı, HID raporlama ve otomatik bağlantı davranışı kararlı hale gelmeden eklenmemelidir.
+Proje, GitHub Actions derlemesi ve gerçek Pico W donanımında BLE pairing, kalıcı bonding, HOGP input report, otomatik test ve reconnect doğrulanmadan tamamlanmış sayılmaz.
