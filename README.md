@@ -101,7 +101,16 @@ Linux seri port izni reddedilirse CachyOS/Arch üzerinde kullanıcıyı `uucp` g
 sudo usermod -aG uucp $USER
 ```
 
-Değişikliğin mevcut terminale otomatik uygulanmadığını unutma. Kalıcı olarak etkinleştirmek için masaüstü oturumundan tamamen çıkış yapıp tekrar giriş yap. Hemen denemek için aynı terminalde `newgrp uucp` çalıştır; açılan yeni kabukta `python picousb.py` komutunu ver. `newgrp` yeni bir kabuk açar; komutu bu kabuğun içinde çalıştırmalısın.
+**Önemli:** `usermod` komutu gruba üyeliği kaydeder ancak açık terminale hemen uygulamaz; bu yüzden komutu çalıştırdıktan sonra `python picousb.py` hâlâ izin hatası verebilir.
+
+Hemen etkinleştirmek için:
+
+```bash
+newgrp uucp
+python picousb.py
+```
+
+`newgrp uucp` yeni bir kabuk açar. `python picousb.py` komutunu mutlaka bu yeni kabuğun içinde çalıştır. Kalıcı olarak tüm yeni oturumlarda geçerli olması için masaüstü oturumundan tamamen çıkış yapıp tekrar giriş yapabilirsin.
 
 İzinleri kontrol etmek için:
 
@@ -139,7 +148,7 @@ Bu varsayılan parolalar herkese açık kaynakta yer alır; gizli veya üretim g
 - **Derleme başarısız:** Terminaldeki hata çıktısını destek isterken paylaş.
 - **Bluetooth listesinde görünmüyor:** Pico W'nin yükleme sonrası yeniden başladığını kontrol et.
 - **`picousb.py` pyserial bulamıyor:** CachyOS/Arch'ta `sudo pacman -S python-pyserial` çalıştır.
-- **Seri port açılamıyor:** Başka bir seri terminalin portu kullanmadığından emin ol; gerekirse kullanıcı hesabını `uucp` grubuna ekleyip oturumu yeniden aç.
+- **Seri port açılamıyor:** CachyOS/Arch için `sudo usermod -aG uucp $USER` ardından mevcut terminalde `newgrp uucp` çalıştır; yeni kabukta `python picousb.py` komutunu ver. Ayrıntılar USB aracı bölümünde.
 
 ## Test durumu
 
