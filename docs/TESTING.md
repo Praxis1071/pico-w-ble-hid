@@ -131,14 +131,29 @@ connect MAC_ADRESI
 info MAC_ADRESI
 ```
 
+## 5.1. USB izin değişikliğini hemen etkinleştirme
+
+`sudo usermod -aG uucp $USER` mevcut terminal oturumunun grup listesini değiştirmez. Bu nedenle komutu çalıştırır çalıştırmaz `python picousb.py` denemek hâlâ `Permission denied` verebilir.
+
+Aynı terminalde geçici olarak etkinleştirmek için:
+
+```bash
+newgrp uucp
+python picousb.py
+```
+
+İkinci komutu `newgrp` tarafından açılan yeni kabukta çalıştır. Kalıcı oturum geçişi için masaüstünden çıkış yapıp yeniden giriş yap.
+
 ## 6. Wi-Fi paneli testleri
 
 1. Telefonda/ikinci bilgisayarda `PicoW-BLE-HID` ağına bağlan; WPA2 parolası `pico-w-setup`.
-2. Tarayıcıda `http://192.168.4.1/` adresini aç.
-3. Panel parolası `1071` ile giriş yap.
-4. BLE klavye hedef bilgisayara bağlı ve hazır değilken metin/tuş komutlarının reddedildiğini doğrula.
-5. BLE hazır olduğunda kısa bir metni ve birkaç temel tuşu açıkça gönder.
-6. Yanlış panel parolasıyla API isteğinin reddedildiğini doğrula.
+2. İstemcinin DHCP ile `192.168.4.16`–`192.168.4.23` aralığında adres aldığını kontrol et.
+3. Tarayıcıda `http://192.168.4.1/` adresini aç. Bu yerel panel için internet bağlantısı gerekmez; cihazın Wi-Fi ağına bağlı kal.
+4. Panel parolası `1071` ile giriş yap.
+5. BLE klavye hedef bilgisayara bağlı ve hazır değilken metin/tuş komutlarının reddedildiğini doğrula.
+6. BLE hazır olduğunda kısa bir metni ve birkaç temel tuşu açıkça gönder.
+7. Yanlış panel parolasıyla API isteğinin reddedildiğini doğrula.
+8. Sayfa açılmıyorsa istemcinin aldığı IP adresini, ağ geçidinin `192.168.4.1` olduğunu ve seri günlükte HTTP sunucusunun başlatıldığını kontrol et.
 
 AP ve panel parolaları kaynak kodda varsayılan değer olarak yer alır; gerçek cihazında bunları değiştir. Wi-Fi ve BLE'nin aynı anda çalışması gerçek cihazda doğrulanmalıdır.
 
