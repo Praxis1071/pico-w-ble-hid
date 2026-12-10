@@ -21,7 +21,6 @@ target_link_libraries(pico_w_ble_hid PRIVATE
     pico_cyw43_arch_none
     pico_btstack_cyw43
     pico_btstack_ble
-    pico_btstack_flash_bank
 )
 
 pico_btstack_make_gatt_header(pico_w_ble_hid PRIVATE
