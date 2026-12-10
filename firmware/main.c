@@ -109,6 +109,8 @@ static btstack_timer_source_t typing_timer;
 static hci_con_handle_t connection_handle = HCI_CON_HANDLE_INVALID;
 static bool link_encrypted = false;
 static bool input_report_enabled = false;
+static bool report_notifications_enabled = false;
+static bool boot_notifications_enabled = false;
 static bool demo_started = false;
 static uint8_t protocol_mode = 1;
 static tx_state_t tx_state = TX_IDLE;
@@ -307,6 +309,8 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel,
                     connection_handle = little_endian_read_16(packet, 4);
                     link_encrypted = false;
                     input_report_enabled = false;
+                    report_notifications_enabled = false;
+                    boot_notifications_enabled = false;
                     demo_started = false;
                     tx_state = TX_IDLE;
                     printf("[BLE] Central connected; requesting pairing/encryption.\n");
@@ -340,6 +344,8 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel,
                 connection_handle = HCI_CON_HANDLE_INVALID;
                 link_encrypted = false;
                 input_report_enabled = false;
+                report_notifications_enabled = false;
+                boot_notifications_enabled = false;
                 demo_started = false;
                 tx_state = TX_IDLE;
                 btstack_run_loop_remove_timer(&typing_timer);
