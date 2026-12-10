@@ -1,0 +1,9 @@
+# Local CMake/Pico SDK build output
+/build/
+/cmake-build*/
+*.elf
+*.uf2
+*.map
+*.dis
+__pycache__/
+.pytest_cache/
