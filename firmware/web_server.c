@@ -31,7 +31,7 @@ static uint8_t auth_failures;
 static uint64_t auth_blocked_until_ms;
 
 static const char page[] =
-"<!doctype html><html lang='en'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
+"<!doctype html><html lang='tr'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
 "<meta name='theme-color' content='#10151d'><title>Pico W BLE HID</title><style>"
 "*{box-sizing:border-box}body{margin:0;background:#10151d;color:#e8eef7;font:15px system-ui,sans-serif;display:grid;min-height:100vh;place-items:center;padding:20px}"
 "main{width:min(100%,520px);background:#192330;border:1px solid #2b3b4d;border-radius:18px;padding:24px;box-shadow:0 18px 55px #0005}"
@@ -40,7 +40,7 @@ static const char page[] =
 "textarea{min-height:90px;resize:vertical}button{background:#2377d4;color:white;border:0;border-radius:9px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer;margin:4px}"
 "button.secondary{background:#304154}.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.hidden{display:none}.hint{font-size:12px;color:#8497ad}"
 "</style><main><h1>Pico W BLE HID</h1><p>Yerel klavye kontrolü</p>"
-"<section id='login'><label>Panel parolası</label><input id='password' type='password' inputmode='numeric' autocomplete='current-password' placeholder='Password'>"
+"<section id='login'><label>Panel parolası</label><input id='password' type='password' inputmode='numeric' autocomplete='current-password' placeholder='Parola'>"
 "<button onclick='unlock()'>Giriş yap</button><p id='loginMsg' class='hint'>Devam etmek için panel parolasını gir.</p></section>"
 "<section id='panel' class='hidden'><div class='status' id='status'>BLE durumu: kontrol ediliyor…</div>"
 "<label for='text'>Metin (US-ASCII, en fazla 90 karakter)</label><textarea id='text' maxlength='90' placeholder='Gönderilecek metni yaz…'></textarea>"
@@ -62,6 +62,7 @@ typedef struct {
     struct tcp_pcb *pcb;
     char request[HTTP_BUFFER_SIZE];
     unsigned int length;
+    uint8_t idle_polls;
     const char *response_body;
     size_t response_length;
     size_t response_offset;
@@ -266,6 +267,16 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
     command_pending = true;
     send_response(pcb, "202 Accepted", "application/json", "{\"queued\":true}", 14);
 }
+static err_t client_poll(void *arg, struct tcp_pcb *pcb) {
+    http_client_t *c = arg;
+    if (++c->idle_polls >= 30) {
+        tcp_abort(pcb);
+        client_active = false;
+        client.pcb = NULL;
+        return ERR_ABRT;
+    }
+    return ERR_OK;
+}
 static err_t client_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) {
     http_client_t *c = arg;
     if (!p) {
@@ -275,6 +286,7 @@ static err_t client_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t e
         return ERR_OK;
     }
     if (err != ERR_OK) { pbuf_free(p); return err; }
+    c->idle_polls = 0;
     tcp_recved(pcb, p->tot_len);
     if (c->length + p->tot_len >= sizeof(c->request)) {
         pbuf_free(p);
@@ -320,6 +332,7 @@ static err_t http_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
     tcp_arg(pcb, &client);
     tcp_recv(pcb, client_recv);
     tcp_err(pcb, client_error);
+    tcp_poll(pcb, client_poll, 4);
     return ERR_OK;
 }
 bool web_server_init(void) {
