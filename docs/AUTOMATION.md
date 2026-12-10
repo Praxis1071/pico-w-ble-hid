@@ -7,6 +7,7 @@ Otomatik tuş dizisi yalnızca şu koşulların tamamı sağlandığında başla
 1. Bilgisayar BLE bağlantısı kurar.
 2. BLE güvenlik eşleştirmesi/encryption tamamlanır.
 3. Bilgisayar HID input report bildirimlerine abone olur.
+4. HID kanalı hazır olduktan sonra 5 saniyelik pencere geçişi süresi tamamlanır.
 
 Yalnızca BLE bağlantısının kurulması, HID raporları göndermek için yeterli kabul edilmez.
 
