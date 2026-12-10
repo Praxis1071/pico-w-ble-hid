@@ -17,6 +17,12 @@ jobs:
       - name: Checkout project
         uses: actions/checkout@v4
 
+      - name: Validate installer syntax
+        run: bash -n scripts/install.sh
+
+      - name: Run source contract tests
+        run: python3 -m unittest discover -s tests -v
+
       - name: Install ARM toolchain
         run: |
           sudo apt-get update
@@ -32,12 +38,6 @@ jobs:
         run: |
           cmake -S firmware -B build -DPICO_SDK_PATH="$PICO_SDK_PATH" -DPICO_BOARD=pico_w -DCMAKE_BUILD_TYPE=Release
           cmake --build build --parallel 2
-
-      - name: Validate installer syntax
-        run: bash -n scripts/install.sh
-
-      - name: Run source contract tests
-        run: python3 -m unittest discover -s tests -v
 
       - name: Upload UF2 artifact
         uses: actions/upload-artifact@v4
