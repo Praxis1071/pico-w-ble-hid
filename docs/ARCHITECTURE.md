@@ -24,9 +24,9 @@ USB HID arayüzü kesinlikle oluşturulmayacaktır. USB yalnızca seri komut kan
 
 ## Kontrol kanalları
 
-### USB Serial (CDC)
+### USB Serial (CDC) + picoctl
 
-USB kablosu üzerinden bilgisayar Pico W'ye metin/tuş komutları gönderir. Bu arayüz USB HID değildir. Seri protokol satır tabanlı, uzunluğu sınırlı ve izin verilen tuş/karakter kümesiyle kısıtlı olmalıdır. Hatalı veya aşırı uzun komutlar reddedilmelidir.
+Bilgisayarda çalışan küçük Python terminal aracı `pyserial` ile Pico W'nin CDC portunu otomatik bulur ve açar. Kullanıcı `TEXT`, `KEY`, `STATUS` komutlarını terminale yazar; araç yalnızca izinli protokolü seri porta yollar ve cihaz günlüklerini gösterir. Bağımlılık proje içindeki `.venv` içine kurulur; sistem Python ortamı değiştirilmez. USB HID arayüzü yoktur.
 
 ### Wi-Fi ve web paneli
 
@@ -44,7 +44,7 @@ HTTP sunucusu için lwIP raw API ve küçük, flash içine gömülü statik HTML
 
 1. **BLE temelini güvenli hale getir:** Otomatik demo tuş dizisini kaldır; yalnızca açık komutla tuş gönder.
 2. **Ortak HID komut kuyruğu:** Tuş basma/bırakma akışı, bağlantı/şifreleme kontrolü ve hız sınırları.
-3. **USB Serial (CDC):** USB HID açmadan seri komut protokolü ve küçük bir bilgisayar tarafı CLI.
+3. **USB Serial (CDC) + picoctl:** USB HID açmadan seri komut protokolü ve otomatik port bulan bilgisayar terminali. Firmware derlemesi ve host aracı eklendi.
 4. **Wi-Fi AP:** WPA2 erişim noktası ve yerel ağ yapılandırması.
 5. **Web kontrol paneli:** Parola doğrulamalı, hafif yerel arayüz; metin ve temel tuşlar.
 6. **Birleşik testler:** USB ve web girdilerinin aynı BLE HID çıkışını kullanması, eşzamanlılık ve yeniden bağlantı.
