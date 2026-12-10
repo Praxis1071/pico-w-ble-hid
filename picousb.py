@@ -36,6 +36,16 @@ def choose_port(list_ports, requested: str | None) -> str:
         if not any(port.device == requested for port in ports):
             raise RuntimeError(f"Serial port not found: {requested}")
         return requested
+
+    # Prefer USB serial devices (including Pico W's /dev/ttyACM*).
+    usb_ports = [
+        port for port in ports
+        if port.vid is not None
+        or port.device.startswith(("/dev/ttyACM", "/dev/ttyUSB"))
+    ]
+    if usb_ports:
+        ports = usb_ports
+
     if not ports:
         raise RuntimeError(
             "No serial port found. Connect the Pico W with a USB data cable."
@@ -63,6 +73,9 @@ def normalize_command(raw: str, *, one_shot: bool = False) -> str | None:
         return "STATUS"
     if upper.startswith("TEXT "):
         payload = command[5:]
+        # Allow TEXT "hello world" without shell-style escaping.
+        if len(payload) >= 2 and payload[0] == payload[-1] and payload[0] in ('"', "'"):
+            payload = payload[1:-1]
     elif upper.startswith("KEY "):
         key = command[4:].strip().upper()
         if key not in ALLOWED_KEYS:
@@ -71,7 +84,10 @@ def normalize_command(raw: str, *, one_shot: bool = False) -> str | None:
     elif one_shot:
         payload = command
     else:
-        raise ValueError("Use TEXT <text>, KEY <name>, STATUS, HELP or QUIT.")
+        # In interactive mode, ordinary input is treated as text.
+        payload = command
+        if len(payload) >= 2 and payload[0] == payload[-1] and payload[0] in ('"', "'"):
+            payload = payload[1:-1]
 
     if (
         not payload
@@ -79,7 +95,17 @@ def normalize_command(raw: str, *, one_shot: bool = False) -> str | None:
         or not payload.isascii()
         or any(ord(char) < 32 or ord(char) > 126 for char in payload)
     ):
-        raise ValueError("TEXT accepts 1–90 printable US-ASCII characters.")
+        unsupported = sorted({char for char in payload if not char.isascii()})
+        if unsupported:
+            chars = ", ".join(
+                f"{char!r} (U+{ord(char):04X})" for char in unsupported[:5]
+            )
+            raise ValueError(
+                "Turkish/Unicode characters are not supported by the current "
+                f"US-keyboard firmware: {chars}. Use basic English characters "
+                "for now."
+            )
+        raise ValueError("TEXT accepts 1–90 printable characters (ASCII only).")
     return f"TEXT {payload}"
 
 
@@ -120,7 +146,8 @@ def run_interactive(connection, port: str) -> int:
     reader.start()
 
     print(f"Connected to {port} (USB CDC)")
-    print("Commands: TEXT <text> | KEY <name> | STATUS | HELP | QUIT")
+    print("Type text directly, or use TEXT <text> | KEY <name> | STATUS")
+    print("HELP shows commands; QUIT closes the connection.")
     print("No keystrokes are sent automatically when connecting.")
     try:
         while not stop.is_set():
@@ -132,8 +159,9 @@ def run_interactive(connection, port: str) -> int:
                 break
             if raw.strip().upper() == "HELP":
                 print(
-                    "TEXT <ASCII text> | KEY ENTER/TAB/ESC/BACKSPACE/SPACE/"
-                    "UP/DOWN/LEFT/RIGHT/CTRL+L | STATUS | QUIT"
+                    "Type text directly or use TEXT <text> (quotes optional), "
+                    "KEY ENTER/TAB/ESC/BACKSPACE/SPACE/UP/DOWN/LEFT/RIGHT/"
+                    "CTRL+L, STATUS or QUIT. Text currently supports ASCII only."
                 )
                 continue
             try:
@@ -175,6 +203,14 @@ def main() -> int:
             if command:
                 return run_one_shot(connection, command)
             return run_interactive(connection, port)
+    except PermissionError:
+        print(
+            f"[USB] Permission denied opening {args.port or 'the selected serial port'}. "
+            "On CachyOS/Arch, run: sudo usermod -aG uucp $USER, then log out "
+            "and back in. Do not run picousb.py with sudo.",
+            file=sys.stderr,
+        )
+        return 1
     except (RuntimeError, ValueError, OSError, serial.SerialException) as error:
         print(f"[USB] {error}", file=sys.stderr)
         return 1
