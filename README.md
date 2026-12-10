@@ -45,7 +45,7 @@ Sürücü görünmüyorsa veri aktarabilen başka bir USB kablosu dene.
 ```bash
 git clone https://github.com/Praxis1071/pico-w-ble-hid.git
 cd pico-w-ble-hid
-bash scripts/install.sh
+bash install.sh
 ```
 
 Script çalışırken Pico W BOOTSEL modunda ve bilgisayara bağlı olmalı. Gerekli derleme paketlerinin kurulması sorulursa onay ver. Script Pico SDK v2.3.1'i indirir, firmware'i derler ve UF2 dosyasını cihaza kopyalar.
@@ -58,11 +58,7 @@ CachyOS/Arch Linux üzerinde bağımlılığı paket yöneticisiyle kur:
 sudo pacman -S python-pyserial
 ```
 
-Diğer Linux dağıtımlarında `requirements.txt` kullanılabilir:
-
-```bash
-python -m pip install --user -r requirements.txt
-```
+Diğer dağıtımlarda `pyserial` paketini sistem paket yöneticinle kur. Firmware kurulum scripti CachyOS/Arch ve Debian/Ubuntu üzerinde bu bağımlılığı otomatik kontrol eder ve eksikse kurar.
 
 **İnteraktif terminal:**
 
@@ -138,9 +134,8 @@ Yalnızca kendi cihazlarında veya açıkça yetkilendirildiğin sistemlerde kul
 ## Depo yapısı
 
 - `firmware/` — Pico W BLE HID firmware kaynakları.
-- `scripts/install.sh` — firmware derleme ve yükleme scripti.
+- `install.sh` — bağımlılık kontrolü, firmware derleme ve yükleme scripti.
 - `picousb.py` — bilgisayarda çalışan USB CDC terminali ve tek komut aracı.
-- `requirements.txt` — Python bağımlılıkları.
 - `tests/` — kaynak sözleşme testleri.
 - `.github/workflows/` — otomatik derleme kontrolü.
 - `docs/` — mimari ve donanım test belgeleri.
