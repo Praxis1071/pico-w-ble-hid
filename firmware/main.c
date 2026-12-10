@@ -26,14 +26,11 @@
 #define DEVICE_NAME "PicoW BLE Keyboard"
 #define ADV_INTERVAL_MIN 0x0030
 #define ADV_INTERVAL_MAX 0x0060
-#define KEY_DOWN_MS 35
-#define KEY_GAP_MS 45
-#define START_DELAY_MS 5000
-#define ENABLE_AUTOMATIC_DEMO 0
-
+#define KEY_HOLD_TICKS 3
+#define SERIAL_LINE_MAX 96
+#define KEY_QUEUE_CAPACITY 96
+#define MOD_LEFT_SHIFT 0x02
 #define MOD_LEFT_CTRL 0x01
-#define HID_KEY_L 0x0f
-#define HID_KEY_ENTER 0x28
 
 static const uint8_t hid_keyboard_report_descriptor[] = {
     0x05, 0x01,       // Usage Page (Generic Desktop)
@@ -71,52 +68,37 @@ static const uint8_t hid_keyboard_report_descriptor[] = {
     0xc0
 };
 
+
 typedef struct {
     uint8_t modifier;
     uint8_t keycode;
-} key_step_t;
-
-/* Fixed, harmless test sequence: Ctrl+L, "example.com", Enter. */
-static const key_step_t demo_sequence[] = {
-    { MOD_LEFT_CTRL, HID_KEY_L },
-    { 0, 0x08 }, // e
-    { 0, 0x1b }, // x
-    { 0, 0x04 }, // a
-    { 0, 0x10 }, // m
-    { 0, 0x13 }, // p
-    { 0, 0x0f }, // l
-    { 0, 0x08 }, // e
-    { 0, 0x37 }, // .
-    { 0, 0x06 }, // c
-    { 0, 0x12 }, // o
-    { 0, 0x10 }, // m
-    { 0, HID_KEY_ENTER }
-};
+} key_stroke_t;
 
 typedef enum {
     TX_IDLE = 0,
-    TX_WAIT_START,
     TX_PRESS_PENDING,
-    TX_RELEASE_PENDING,
     TX_WAIT_RELEASE,
-    TX_WAIT_NEXT
+    TX_RELEASE_PENDING
 } tx_state_t;
 
 static btstack_packet_callback_registration_t hci_event_registration;
 static btstack_packet_callback_registration_t sm_event_registration;
-static btstack_timer_source_t typing_timer;
-
+static btstack_timer_source_t service_timer;
 static hci_con_handle_t connection_handle = HCI_CON_HANDLE_INVALID;
 static bool link_encrypted = false;
 static bool input_report_enabled = false;
 static bool report_notifications_enabled = false;
 static bool boot_notifications_enabled = false;
-static bool demo_started = false;
 static uint8_t protocol_mode = 1;
 static tx_state_t tx_state = TX_IDLE;
-static uint16_t demo_position = 0;
-static uint8_t pending_modifier = 0;
-static uint8_t pending_keycode = 0;
+static uint8_t hold_ticks = 0;
+
+static key_stroke_t key_queue[KEY_QUEUE_CAPACITY];
+static uint8_t queue_head = 0;
+static uint8_t queue_count = 0;
+static char serial_line[SERIAL_LINE_MAX];
+static uint8_t serial_line_length = 0;
+static bool serial_line_overflow = false;
 
 static const uint8_t advertising_data[] = {
     0x02, BLUETOOTH_DATA_TYPE_FLAGS, 0x06,
@@ -128,96 +110,169 @@ static const uint8_t advertising_data[] = {
     0x03, BLUETOOTH_DATA_TYPE_APPEARANCE, 0xC1, 0x03
 };
 
-static void start_advertising(void) {
-    bd_addr_t null_address = {0, 0, 0, 0, 0, 0};
-    gap_advertisements_set_params(
-        ADV_INTERVAL_MIN,
-        ADV_INTERVAL_MAX,
-        0,
-        0,
-        null_address,
-        0x07,
-        0x00
-    );
-    gap_advertisements_set_data(sizeof(advertising_data), (uint8_t *) advertising_data);
-    gap_advertisements_enable(1);
-    printf("[BLE] Advertising as %s\n", DEVICE_NAME);
+
+static bool hid_ready(void) {
+    return connection_handle != HCI_CON_HANDLE_INVALID &&
+           link_encrypted && input_report_enabled;
 }
 
-static void request_current_report(void) {
-    if (connection_handle == HCI_CON_HANDLE_INVALID || !link_encrypted) {
-        tx_state = TX_IDLE;
-        return;
-    }
-    hids_device_request_can_send_now_event(connection_handle);
+static void clear_input_queue(void) {
+    queue_head = 0;
+    queue_count = 0;
+    tx_state = TX_IDLE;
+    hold_ticks = 0;
 }
 
-static void typing_timer_handler(btstack_timer_source_t *timer) {
-    (void) timer;
+static bool append_strokes(const key_stroke_t *strokes, size_t count) {
+    if (!hid_ready() || count == 0 || count > KEY_QUEUE_CAPACITY - queue_count) {
+        return false;
+    }
+    for (size_t i = 0; i < count; i++) {
+        uint8_t tail = (uint8_t)((queue_head + queue_count) % KEY_QUEUE_CAPACITY);
+        key_queue[tail] = strokes[i];
+        queue_count++;
+    }
+    return true;
+}
 
-    if (connection_handle == HCI_CON_HANDLE_INVALID || !link_encrypted ||
-        !input_report_enabled || !demo_started) {
-        tx_state = TX_IDLE;
+static bool map_ascii(char ch, key_stroke_t *out) {
+    out->modifier = 0;
+    if (ch >= 'a' && ch <= 'z') {
+        out->keycode = (uint8_t)(0x04 + ch - 'a');
+        return true;
+    }
+    if (ch >= 'A' && ch <= 'Z') {
+        out->modifier = MOD_LEFT_SHIFT;
+        out->keycode = (uint8_t)(0x04 + ch - 'A');
+        return true;
+    }
+    if (ch >= '1' && ch <= '9') {
+        out->keycode = (uint8_t)(0x1e + ch - '1');
+        return true;
+    }
+    if (ch == '0') { out->keycode = 0x27; return true; }
+    switch (ch) {
+        case ' ': out->keycode = 0x2c; return true;
+        case '-': out->keycode = 0x2d; return true;
+        case '_': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2d; return true;
+        case '=': out->keycode = 0x2e; return true;
+        case '+': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2e; return true;
+        case '[': out->keycode = 0x2f; return true;
+        case '{': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2f; return true;
+        case ']': out->keycode = 0x30; return true;
+        case '}': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x30; return true;
+        case '\\': out->keycode = 0x31; return true;
+        case '|': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x31; return true;
+        case ';': out->keycode = 0x33; return true;
+        case ':': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x33; return true;
+        case '\'': out->keycode = 0x34; return true;
+        case '"': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x34; return true;
+        case '`': out->keycode = 0x35; return true;
+        case '~': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x35; return true;
+        case ',': out->keycode = 0x36; return true;
+        case '<': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x36; return true;
+        case '.': out->keycode = 0x37; return true;
+        case '>': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x37; return true;
+        case '/': out->keycode = 0x38; return true;
+        case '?': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x38; return true;
+        case '!': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x1e; return true;
+        case '@': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x1f; return true;
+        case '#': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x20; return true;
+        case '$': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x21; return true;
+        case '%': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x22; return true;
+        case '^': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x23; return true;
+        case '&': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x24; return true;
+        case '*': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x25; return true;
+        case '(': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x26; return true;
+        case ')': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x27; return true;
+        default: return false;
+    }
+}
+
+static bool map_named_key(const char *name, key_stroke_t *out) {
+    out->modifier = 0;
+    if (strcmp(name, "ENTER") == 0) out->keycode = 0x28;
+    else if (strcmp(name, "ESC") == 0) out->keycode = 0x29;
+    else if (strcmp(name, "BACKSPACE") == 0) out->keycode = 0x2a;
+    else if (strcmp(name, "TAB") == 0) out->keycode = 0x2b;
+    else if (strcmp(name, "SPACE") == 0) out->keycode = 0x2c;
+    else if (strcmp(name, "UP") == 0) out->keycode = 0x52;
+    else if (strcmp(name, "DOWN") == 0) out->keycode = 0x51;
+    else if (strcmp(name, "LEFT") == 0) out->keycode = 0x50;
+    else if (strcmp(name, "RIGHT") == 0) out->keycode = 0x4f;
+    else if (strcmp(name, "CTRL+L") == 0) {
+        out->modifier = MOD_LEFT_CTRL; out->keycode = 0x0f;
+    } else return false;
+    return true;
+}
+
+static void process_serial_command(char *line) {
+    key_stroke_t staged[KEY_QUEUE_CAPACITY];
+    size_t count = 0;
+
+    if (strcmp(line, "STATUS") == 0) {
+        printf("[STATUS] BLE=%s queue=%u\n", hid_ready() ? "ready" : "not-ready", queue_count);
         return;
     }
-
-    if (tx_state == TX_WAIT_START) {
-        tx_state = TX_PRESS_PENDING;
-        request_current_report();
-        return;
-    }
-
-    if (tx_state == TX_WAIT_RELEASE) {
-        tx_state = TX_RELEASE_PENDING;
-        request_current_report();
-        return;
-    }
-
-    if (tx_state == TX_WAIT_NEXT) {
-        demo_position++;
-        if (demo_position >= (sizeof(demo_sequence) / sizeof(demo_sequence[0]))) {
-            tx_state = TX_IDLE;
-            printf("[HID] Demo sequence completed.\n");
+    if (strncmp(line, "TEXT ", 5) == 0) {
+        const char *text = line + 5;
+        size_t len = strlen(text);
+        if (len == 0 || len > KEY_QUEUE_CAPACITY) {
+            printf("[ERR] TEXT length must be 1..%u characters\n", KEY_QUEUE_CAPACITY);
             return;
         }
-        pending_modifier = demo_sequence[demo_position].modifier;
-        pending_keycode = demo_sequence[demo_position].keycode;
-        tx_state = TX_PRESS_PENDING;
-        request_current_report();
-        return;
-    }
-}
-
-static void schedule_typing(uint32_t delay_ms, tx_state_t next_state) {
-    tx_state = next_state;
-    btstack_run_loop_set_timer_handler(&typing_timer, typing_timer_handler);
-    btstack_run_loop_set_timer(&typing_timer, delay_ms);
-    btstack_run_loop_add_timer(&typing_timer);
-}
-
-static void start_demo_if_ready(void) {
-#if !ENABLE_AUTOMATIC_DEMO
-    /* Never emit keystrokes automatically; wait for an explicit user command. */
-    return;
-#else
-    if (demo_started || !input_report_enabled || !link_encrypted ||
-        connection_handle == HCI_CON_HANDLE_INVALID) {
+        for (size_t i = 0; i < len; i++) {
+            if (!map_ascii(text[i], &staged[count])) {
+                printf("[ERR] Unsupported character at position %u (US ASCII only)\n", (unsigned)(i + 1));
+                return;
+            }
+            count++;
+        }
+    } else if (strncmp(line, "KEY ", 4) == 0) {
+        if (!map_named_key(line + 4, &staged[0])) {
+            printf("[ERR] Unknown key name\n");
+            return;
+        }
+        count = 1;
+    } else {
+        printf("[ERR] Use TEXT <ASCII>, KEY <name>, or STATUS\n");
         return;
     }
 
-    demo_started = true;
-    demo_position = 0;
-    pending_modifier = demo_sequence[0].modifier;
-    pending_keycode = demo_sequence[0].keycode;
-    printf("[HID] Encrypted HID report channel ready; starting local demo.\n");
-    schedule_typing(START_DELAY_MS, TX_WAIT_START);
-#endif
+    if (!hid_ready()) {
+        printf("[ERR] BLE HID is not connected, encrypted, and subscribed\n");
+        return;
+    }
+    if (!append_strokes(staged, count)) {
+        printf("[ERR] Queue full; retry with a shorter command\n");
+        return;
+    }
+    printf("[OK] queued %u key(s)\n", (unsigned)count);
+}
+
+static void serial_receive_char(int ch) {
+    if (ch < 0) return;
+    if (ch == '\r') return;
+    if (ch == '\n') {
+        if (serial_line_overflow) {
+            printf("[ERR] Command too long\n");
+        } else if (serial_line_length > 0) {
+            serial_line[serial_line_length] = '\0';
+            process_serial_command(serial_line);
+        }
+        serial_line_length = 0;
+        serial_line_overflow = false;
+        return;
+    }
+    if (serial_line_length < SERIAL_LINE_MAX - 1) {
+        serial_line[serial_line_length++] = (char)ch;
+    } else {
+        serial_line_overflow = true;
+    }
 }
 
 static void send_keyboard_report(uint8_t modifier, uint8_t keycode) {
-    const uint8_t report[8] = {
-        modifier, 0, keycode, 0, 0, 0, 0, 0
-    };
+    const uint8_t report[8] = { modifier, 0, keycode, 0, 0, 0, 0, 0 };
     if (protocol_mode == 0) {
         hids_device_send_boot_keyboard_input_report(connection_handle, report, sizeof(report));
     } else {
@@ -225,15 +280,46 @@ static void send_keyboard_report(uint8_t modifier, uint8_t keycode) {
     }
 }
 
+static void service_timer_handler(btstack_timer_source_t *timer) {
+    (void)timer;
+    for (unsigned i = 0; i < 32; i++) {
+        int ch = stdio_getchar_timeout_us(0);
+        if (ch == PICO_ERROR_TIMEOUT) break;
+        serial_receive_char(ch);
+    }
+
+    if (!hid_ready()) {
+        clear_input_queue();
+    } else if (tx_state == TX_WAIT_RELEASE) {
+        if (hold_ticks > 0) hold_ticks--;
+        if (hold_ticks == 0) {
+            tx_state = TX_RELEASE_PENDING;
+            hids_device_request_can_send_now_event(connection_handle);
+        }
+    } else if (tx_state == TX_IDLE && queue_count > 0) {
+        tx_state = TX_PRESS_PENDING;
+        hids_device_request_can_send_now_event(connection_handle);
+    }
+
+    btstack_run_loop_set_timer(&service_timer, 10);
+    btstack_run_loop_add_timer(&service_timer);
+}
+
+static void start_advertising(void) {
+    bd_addr_t null_address = {0, 0, 0, 0, 0, 0};
+    gap_advertisements_set_params(ADV_INTERVAL_MIN, ADV_INTERVAL_MAX, 0, 0,
+                                  null_address, 0x07, 0x00);
+    gap_advertisements_set_data(sizeof(advertising_data), (uint8_t *)advertising_data);
+    gap_advertisements_enable(1);
+    printf("[BLE] Advertising as %s\n", DEVICE_NAME);
+}
+
 static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
                                 uint8_t *packet, uint16_t size) {
-    (void) channel;
-    (void) size;
-
+    (void)channel;
+    (void)size;
     if (packet_type != HCI_EVENT_PACKET ||
-        hci_event_packet_get_type(packet) != HCI_EVENT_HIDS_META) {
-        return;
-    }
+        hci_event_packet_get_type(packet) != HCI_EVENT_HIDS_META) return;
 
     switch (hci_event_hids_meta_get_subevent_code(packet)) {
         case HIDS_SUBEVENT_INPUT_REPORT_ENABLE:
@@ -242,15 +328,9 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
                 hids_subevent_input_report_enable_get_enable(packet) != 0;
             input_report_enabled = protocol_mode ? report_notifications_enabled :
                                                    boot_notifications_enabled;
-            printf("[HID] Input report notifications: %s\n",
+            if (!input_report_enabled) clear_input_queue();
+            printf("[HID] Report notifications %s\n",
                    report_notifications_enabled ? "enabled" : "disabled");
-            if (!input_report_enabled) {
-                demo_started = false;
-                tx_state = TX_IDLE;
-                btstack_run_loop_remove_timer(&typing_timer);
-            } else {
-                start_demo_if_ready();
-            }
             break;
 
         case HIDS_SUBEVENT_BOOT_KEYBOARD_INPUT_REPORT_ENABLE:
@@ -259,37 +339,32 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
                 hids_subevent_boot_keyboard_input_report_enable_get_enable(packet) != 0;
             input_report_enabled = protocol_mode ? report_notifications_enabled :
                                                    boot_notifications_enabled;
-            printf("[HID] Boot keyboard notifications: %s\n",
+            if (!input_report_enabled) clear_input_queue();
+            printf("[HID] Boot notifications %s\n",
                    boot_notifications_enabled ? "enabled" : "disabled");
-            if (!input_report_enabled) {
-                demo_started = false;
-                tx_state = TX_IDLE;
-                btstack_run_loop_remove_timer(&typing_timer);
-            } else {
-                start_demo_if_ready();
-            }
             break;
 
         case HIDS_SUBEVENT_PROTOCOL_MODE:
             protocol_mode = hids_subevent_protocol_mode_get_protocol_mode(packet);
             input_report_enabled = protocol_mode ? report_notifications_enabled :
                                                    boot_notifications_enabled;
-            printf("[HID] Protocol mode: %s\n", protocol_mode ? "Report" : "Boot");
-            start_demo_if_ready();
             break;
 
         case HIDS_SUBEVENT_CAN_SEND_NOW:
-            if (connection_handle == HCI_CON_HANDLE_INVALID || !link_encrypted) {
-                tx_state = TX_IDLE;
+            if (!hid_ready()) {
+                clear_input_queue();
                 break;
             }
-
-            if (tx_state == TX_PRESS_PENDING) {
-                send_keyboard_report(pending_modifier, pending_keycode);
-                schedule_typing(KEY_DOWN_MS, TX_WAIT_RELEASE);
-            } else if (tx_state == TX_RELEASE_PENDING) {
+            if (tx_state == TX_PRESS_PENDING && queue_count > 0) {
+                key_stroke_t key = key_queue[queue_head];
+                send_keyboard_report(key.modifier, key.keycode);
+                tx_state = TX_WAIT_RELEASE;
+                hold_ticks = KEY_HOLD_TICKS;
+            } else if (tx_state == TX_RELEASE_PENDING && queue_count > 0) {
                 send_keyboard_report(0, 0);
-                schedule_typing(KEY_GAP_MS, TX_WAIT_NEXT);
+                queue_head = (uint8_t)((queue_head + 1) % KEY_QUEUE_CAPACITY);
+                queue_count--;
+                tx_state = TX_IDLE;
             }
             break;
 
@@ -300,18 +375,14 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
 
 static void hci_packet_handler(uint8_t packet_type, uint16_t channel,
                                uint8_t *packet, uint16_t size) {
-    (void) channel;
-    (void) size;
-
-    if (packet_type != HCI_EVENT_PACKET) {
-        return;
-    }
+    (void)channel;
+    (void)size;
+    if (packet_type != HCI_EVENT_PACKET) return;
 
     switch (hci_event_packet_get_type(packet)) {
         case BTSTACK_EVENT_STATE:
-            if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING) {
+            if (btstack_event_state_get_state(packet) == HCI_STATE_WORKING)
                 start_advertising();
-            }
             break;
 
         case HCI_EVENT_LE_META:
@@ -326,48 +397,33 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel,
                     report_notifications_enabled = false;
                     boot_notifications_enabled = false;
                     protocol_mode = 1;
-                    demo_started = false;
-                    tx_state = TX_IDLE;
-                    printf("[BLE] Central connected; requesting pairing/encryption.\n");
+                    clear_input_queue();
+                    printf("[BLE] Connected; pairing/encryption requested\n");
                     sm_request_pairing(connection_handle);
-                } else {
-                    start_advertising();
-                }
+                } else start_advertising();
             }
             break;
 
         case HCI_EVENT_ENCRYPTION_CHANGE:
         case HCI_EVENT_ENCRYPTION_CHANGE_V2:
-            if (hci_event_encryption_change_get_status(packet) == ERROR_CODE_SUCCESS) {
-                hci_con_handle_t event_handle =
-                    hci_event_encryption_change_get_connection_handle(packet);
-                if (event_handle == connection_handle) {
-                    link_encrypted =
-                        hci_event_encryption_change_get_encryption_enabled(packet) != 0;
-                    printf("[BLE] Link encryption: %s\n",
-                           link_encrypted ? "enabled" : "disabled");
-                    if (link_encrypted) {
-                        start_demo_if_ready();
-                    } else {
-                        demo_started = false;
-                        tx_state = TX_IDLE;
-                        btstack_run_loop_remove_timer(&typing_timer);
-                    }
-                }
+            if (hci_event_encryption_change_get_status(packet) == ERROR_CODE_SUCCESS &&
+                hci_event_encryption_change_get_connection_handle(packet) == connection_handle) {
+                link_encrypted =
+                    hci_event_encryption_change_get_encryption_enabled(packet) != 0;
+                printf("[BLE] Encryption %s\n", link_encrypted ? "enabled" : "disabled");
+                if (!link_encrypted) clear_input_queue();
             }
             break;
 
         case HCI_EVENT_DISCONNECTION_COMPLETE:
             if (little_endian_read_16(packet, 3) == connection_handle) {
-                printf("[BLE] Disconnected. Advertising again.\n");
                 connection_handle = HCI_CON_HANDLE_INVALID;
                 link_encrypted = false;
                 input_report_enabled = false;
                 report_notifications_enabled = false;
                 boot_notifications_enabled = false;
-                demo_started = false;
-                tx_state = TX_IDLE;
-                btstack_run_loop_remove_timer(&typing_timer);
+                clear_input_queue();
+                printf("[BLE] Disconnected; advertising again\n");
                 start_advertising();
             }
             break;
@@ -379,25 +435,19 @@ static void hci_packet_handler(uint8_t packet_type, uint16_t channel,
 
 static void sm_packet_handler(uint8_t packet_type, uint16_t channel,
                               uint8_t *packet, uint16_t size) {
-    (void) channel;
-    (void) size;
-
-    if (packet_type != HCI_EVENT_PACKET) {
-        return;
-    }
+    (void)channel;
+    (void)size;
+    if (packet_type != HCI_EVENT_PACKET) return;
 
     switch (hci_event_packet_get_type(packet)) {
         case SM_EVENT_JUST_WORKS_REQUEST:
-            /* Pico has no display/input; host-side pairing approval is still required. */
             sm_just_works_confirm(sm_event_just_works_request_get_handle(packet));
-            printf("[BLE] Just Works pairing accepted by peripheral; approve on host.\n");
+            printf("[BLE] Approve pairing on the host device\n");
             break;
-
         case SM_EVENT_PAIRING_COMPLETE:
             printf("[BLE] Pairing complete, status=0x%02x\n",
                    sm_event_pairing_complete_get_status(packet));
             break;
-
         default:
             break;
     }
@@ -430,6 +480,7 @@ static void setup_ble(void) {
     hci_power_control(HCI_POWER_ON);
 }
 
+
 int main(void) {
     stdio_init_all();
 
@@ -437,11 +488,17 @@ int main(void) {
         panic("CYW43/BTstack initialization failed");
     }
 
-    printf("\nPico W BLE HID Keyboard starting...\n");
-    printf("Pair once from the host Bluetooth settings.\n");
-    printf("After encrypted HID subscription, the fixed example.com demo runs.\n");
+    printf("\nPico W BLE HID Keyboard ready\n");
+    printf("USB interface: Serial CDC only (no USB HID)\n");
+    printf("Commands: TEXT <ASCII>, KEY <name>, STATUS\n");
+    printf("Example: TEXT Hello from Pico W\n");
+    printf("Keys: ENTER, TAB, ESC, BACKSPACE, SPACE, UP, DOWN, LEFT, RIGHT, CTRL+L\n");
+    printf("Keystrokes require an encrypted BLE connection and HID subscription.\n");
 
     setup_ble();
+    btstack_run_loop_set_timer_handler(&service_timer, service_timer_handler);
+    btstack_run_loop_set_timer(&service_timer, 10);
+    btstack_run_loop_add_timer(&service_timer);
 
     btstack_run_loop_execute();
     cyw43_arch_deinit();
