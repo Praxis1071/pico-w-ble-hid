@@ -2,7 +2,7 @@
 
 Raspberry Pi Pico W'yi **BLE HID klavyeye** dönüştüren, kullanıcı kontrollü bir projedir. Pico W, hedef bilgisayara yalnızca Bluetooth Low Energy üzerinden klavye girdisi gönderir.
 
-**USB HID yoktur.** USB bağlantısı yalnızca bilgisayardan Pico W'ye komut göndermek için USB Serial (CDC) kanalı olarak kullanılacaktır.
+**USB HID yoktur.** USB bağlantısı yalnızca bilgisayardan Pico W'ye komut gönderen USB Serial (CDC) kanalıdır.
 
 ## Hedef mimari
 
@@ -22,7 +22,7 @@ BLE klavye tek çıkıştır. USB üzerinden klavye emülasyonu yapılmaz. Wi-Fi
 - Gizli otomasyon, otomatik makro veya hedefte komut çalıştırma özelliği bulunmaz.
 - BLE bağlantısı şifreli değilse veya HID rapor kanalı hazır değilse tuş gönderilmemelidir.
 
-> **Geliştirme durumu:** Mevcut firmware'de otomatik `example.com` demo tuş dizisi devre dışı bırakıldı. USB Serial komut protokolü ve Wi-Fi web paneli sonraki geliştirme adımlarıdır; henüz kullanılabilir özellik olarak sunulmaz. Ayrıntı: [Mimari ve yol haritası](docs/ARCHITECTURE.md).
+> **Geliştirme durumu:** Mevcut firmware'de otomatik `example.com` demo tuş dizisi devre dışı bırakıldı. USB Serial (CDC) komutları firmware'e eklendi. Wi-Fi web paneli sonraki geliştirme adımıdır. Ayrıntı: [Mimari ve yol haritası](docs/ARCHITECTURE.md).
 
 ## Gerekenler
 
@@ -61,7 +61,7 @@ Script Pico SDK v2.3.1'i indirir, firmware'i derler ve oluşan UF2 dosyasını `
 2. Cihaz listesinden **PicoW BLE Keyboard** öğesini bul.
 3. Eşleştirme isteğini bilgisayarından onayla.
 
-**Şu anki firmware otomatik tuş göndermez.** USB Serial ve web paneli geliştirmeleri tamamlanana kadar eşleştirme yalnızca BLE bağlantısını doğrular.
+**Tuş gönderimi için USB Serial komutu gerekir.** Bağlantı veya eşleştirme kendi başına tuş göndermez. Seri kullanım: [USB Serial komutları](docs/TESTING.md#usb-serial-komutları).
 
 ## Sorun giderme
 
