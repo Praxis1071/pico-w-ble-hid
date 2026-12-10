@@ -203,16 +203,16 @@ def main() -> int:
             if command:
                 return run_one_shot(connection, command)
             return run_interactive(connection, port)
-    except PermissionError:
-        print(
-            f"[USB] Permission denied opening {args.port or 'the selected serial port'}. "
-            "On CachyOS/Arch, run: sudo usermod -aG uucp $USER, then log out "
-            "and back in. Do not run picousb.py with sudo.",
-            file=sys.stderr,
-        )
-        return 1
     except (RuntimeError, ValueError, OSError, serial.SerialException) as error:
-        print(f"[USB] {error}", file=sys.stderr)
+        if isinstance(error, PermissionError) or "Permission denied" in str(error):
+            print(
+                "[USB] Serial port permission denied. On CachyOS/Arch, run: "
+                "sudo usermod -aG uucp $USER, then log out and back in. "
+                "Do not run picousb.py with sudo.",
+                file=sys.stderr,
+            )
+        else:
+            print(f"[USB] {error}", file=sys.stderr)
         return 1
 
 
