@@ -20,11 +20,16 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("input_report_enabled", MAIN)
         self.assertIn("link_encrypted", MAIN)
         self.assertIn("start_demo_if_ready", MAIN)
+        self.assertIn("HCI_EVENT_ENCRYPTION_CHANGE_V2", MAIN)
+        self.assertIn("HIDS_SUBEVENT_BOOT_KEYBOARD_INPUT_REPORT_ENABLE", MAIN)
+        self.assertIn("HIDS_SUBEVENT_PROTOCOL_MODE", MAIN)
 
     def test_only_fixed_safe_demo_is_present(self):
         self.assertIn('"example.com"', (ROOT / "docs" / "AUTOMATION.md").read_text())
         self.assertNotIn("system(", MAIN)
         self.assertNotIn("popen(", MAIN)
+        self.assertIn("TX_WAIT_RELEASE", MAIN)
+        self.assertIn("TX_WAIT_NEXT", MAIN)
 
     def test_disconnect_resets_and_restarts_advertising(self):
         self.assertIn("HCI_EVENT_DISCONNECTION_COMPLETE", MAIN)
