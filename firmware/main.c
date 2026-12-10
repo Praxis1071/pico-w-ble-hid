@@ -246,7 +246,7 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
         case HIDS_SUBEVENT_BOOT_KEYBOARD_INPUT_REPORT_ENABLE:
             connection_handle = hids_subevent_boot_keyboard_input_report_enable_get_con_handle(packet);
             input_report_enabled = hids_subevent_boot_keyboard_input_report_enable_get_enable(packet) != 0;
-            printf("[HID] Boot keyboard notifications: %s\\n",
+            printf("[HID] Boot keyboard notifications: %s\n",
                    input_report_enabled ? "enabled" : "disabled");
             if (!input_report_enabled) {
                 demo_started = false;
@@ -259,7 +259,7 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
 
         case HIDS_SUBEVENT_PROTOCOL_MODE:
             protocol_mode = hids_subevent_protocol_mode_get_protocol_mode(packet);
-            printf("[HID] Protocol mode: %s\\n", protocol_mode ? "Report" : "Boot");
+            printf("[HID] Protocol mode: %s\n", protocol_mode ? "Report" : "Boot");
             break;
 
         case HIDS_SUBEVENT_CAN_SEND_NOW:
