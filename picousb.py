@@ -186,8 +186,8 @@ def main() -> int:
         from serial.tools import list_ports
     except ImportError:
         print(
-            "pyserial is missing. Install it with your system package manager "
-            "or run: python -m pip install --user -r requirements.txt",
+            "pyserial is missing. On CachyOS/Arch run: "
+            "sudo pacman -S python-pyserial. See README.md for other distros.",
             file=sys.stderr,
         )
         return 2
