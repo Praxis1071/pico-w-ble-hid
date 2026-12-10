@@ -90,8 +90,8 @@ def main() -> int:
                 continue
             if upper.startswith("TEXT "):
                 payload = command[5:]
-                if not payload or len(payload) > 96 or not payload.isascii() or any(ord(c) < 32 or ord(c) > 126 for c in payload):
-                    print("[LOCAL] TEXT accepts 1–96 printable ASCII characters.")
+                if not payload or len(payload) > 90 or not payload.isascii() or any(ord(c) < 32 or ord(c) > 126 for c in payload):
+                    print("[LOCAL] TEXT accepts 1–90 printable ASCII characters.")
                     continue
             elif upper.startswith("KEY "):
                 key = command[4:].upper()
