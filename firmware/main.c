@@ -424,7 +424,7 @@ static void setup_ble(void) {
 int main(void) {
     stdio_init_all();
 
-    if (cyw43_arch_init() != PICO_OK) {
+    if (cyw43_arch_init() != 0) {
         panic("CYW43/BTstack initialization failed");
     }
 
