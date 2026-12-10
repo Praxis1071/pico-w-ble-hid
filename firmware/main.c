@@ -282,12 +282,21 @@ static void send_keyboard_report(uint8_t modifier, uint8_t keycode) {
     }
 }
 
-bool firmware_hid_ready(void) {\n    return hid_ready();\n}\n\nstatic void service_timer_handler(btstack_timer_source_t *timer) {
+bool firmware_hid_ready(void) {
+    return hid_ready();
+}
+
+static void service_timer_handler(btstack_timer_source_t *timer) {
     (void)timer;
     for (unsigned i = 0; i < 32; i++) {
         int ch = stdio_getchar_timeout_us(0);
         if (ch == PICO_ERROR_TIMEOUT) break;
         serial_receive_char(ch);
+    }
+
+    char web_command[SERIAL_LINE_MAX];
+    if (web_server_take_command(web_command, sizeof(web_command))) {
+        process_serial_command(web_command);
     }
 
     if (!hid_ready()) {
@@ -497,7 +506,11 @@ int main(void) {
     printf("Keys: ENTER, TAB, ESC, BACKSPACE, SPACE, UP, DOWN, LEFT, RIGHT, CTRL+L\n");
     printf("Keystrokes require an encrypted BLE connection and HID subscription.\n");
 
-    if (!web_server_init()) {\n        panic("Wi-Fi AP / HTTP server initialization failed");\n    }\n\n    setup_ble();
+    if (!web_server_init()) {
+        panic("Wi-Fi AP / HTTP server initialization failed");
+    }
+
+    setup_ble();
     btstack_run_loop_set_timer_handler(&service_timer, service_timer_handler);
     btstack_run_loop_set_timer(&service_timer, 10);
     btstack_run_loop_add_timer(&service_timer);
