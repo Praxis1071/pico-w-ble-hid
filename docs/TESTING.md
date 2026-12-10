@@ -5,24 +5,14 @@ Testleri yalnızca kendi Pico W cihazında ve yetkili olduğun hedef bilgisayard
 ## 1. Firmware'i yükle ve BLE'yi eşleştir
 
 1. Pico W'yi BOOTSEL modunda bağla.
-2. Depodaki firmware kurulum scriptini çalıştır.
+2. Depo kökündeki firmware kurulum scriptini çalıştır: `bash install.sh`.
 3. Bluetooth ayarlarından `PicoW BLE Keyboard` cihazını bul.
 4. Eşleştirme isteğini hedef bilgisayardan onayla.
 5. BLE bağlantısı kurulduğunda kendiliğinden tuş yazılmadığını doğrula.
 
 ## 2. USB aracı: picousb.py
 
-CachyOS/Arch Linux üzerinde pyserial bağımlılığını kur:
-
-```bash
-sudo pacman -S python-pyserial
-```
-
-Diğer Linux dağıtımlarında:
-
-```bash
-python -m pip install --user -r requirements.txt
-```
+`install.sh` çalıştırıldığında `pyserial` bağımlılığı da kontrol edilir. CachyOS/Arch'ta `python-pyserial`, Debian/Ubuntu'da `python3-serial` paketi kullanılır.
 
 Pico W'yi USB veri kablosuyla bağla.
 
