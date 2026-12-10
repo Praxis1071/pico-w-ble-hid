@@ -32,10 +32,13 @@ info MAC_ADRESI
 
 ## 2. Otomatik HID testi
 
-1. Bir tarayıcı penceresi aç ve ön planda olduğundan emin ol.
-2. Pico W'nin Bluetooth bağlantısını kur.
-3. Güvenli bağlantı ve HID bildirimi hazır olduğunda firmware yaklaşık 1,2 saniye bekler.
-4. Tarayıcı adres çubuğunda `example.com` açılmalı.
+1. İlk eşleştirme sonrasında `disconnect MAC_ADRESI` komutunu çalıştır.
+2. Bir tarayıcı penceresi aç, ön plana getir ve adres çubuğuna tıklama; pencere aktif kalsın.
+3. `bluetoothctl` içinde `connect MAC_ADRESI` komutunu çalıştır.
+4. Güvenli bağlantı ve HID bildirimi hazır olduğunda firmware yaklaşık 5 saniye bekler.
+5. Tarayıcı adres çubuğunda `example.com` açılmalı.
+
+İlk eşleştirme işlemi otomatik bağlantı başlatırsa ilk demo o anda ön planda olan uygulamaya gidebilir. Kontrollü test için eşleştirmeden sonra bağlantıyı kesip tarayıcı ön plandayken yeniden bağlan.
 
 Test sırasında beklenmeyen bir tuş girdisi olursa Pico W'nin USB bağlantısını veya gücünü keserek durdur.
 
