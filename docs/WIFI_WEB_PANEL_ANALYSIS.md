@@ -39,7 +39,7 @@ Sunucu aynı anda yalnızca bir istemci kabul ediyor; başka bağlantı gelirse 
 
 Raspberry Pi Pico örnekleriyle ilgili bir upstream issue, `LWIP_DHCP=0` yapılandırmasında DHCPDISCOVER paketinin lwIP tarafından uygulamaya ulaşmadan düşürülebilmesini anlatıyor. Bu projede `firmware/lwipopts.h` açıkça `LWIP_DHCP=1` tanımladığı için söz konusu özel hata mevcut yapılandırmanın açıklaması değildir.
 
-### 6. HTTP gövdesi, kimlik doğrulama ve ortak komut kuyruğu
+### 6. HTTP gövdesi, panel erişimi ve ortak komut kuyruğu
 
 Önceki HTTP katmanı istek başlıklarını genel metin aramasıyla buluyor, `Content-Length` değerini `atoi()` ile yorumluyor ve form gövdesini uzunluk sınırı olmadan tarıyordu. Ayrıca `URLSearchParams` kullanan tarayıcıların gönderebildiği `charset=UTF-8` parametresi tam içerik türü eşleşmesiyle reddedilebilirdi. Web ve USB girişleri ortak komut kuyruğuna yazarken açık bir kilit de yoktu.
 
