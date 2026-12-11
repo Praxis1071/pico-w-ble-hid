@@ -37,7 +37,7 @@ USB üzerinden klavye emülasyonu yapılmaz. USB aracı ve Wi-Fi paneli aynı ko
 - Önceki firmware sürümünde telefon Pico W'nin `PicoW-BLE-HID` ağına bağlanabiliyor ancak web paneli açılmıyordu. Geliştirme dalında DHCP/HTTP düzeltmeleri yapıldı; yeni firmware henüz donanımda doğrulanmadı.
 - DHCP adres dağıtımı ve HTTP sunucusunun istemciden erişilebilirliği henüz doğrulanmadı.
 - Wi-Fi ve BLE'nin aynı anda kararlı çalışması gerçek donanımda test edilmedi.
-- Türkçe karakterler ve uluslararası klavye düzenleri desteklenmiyor; metin girişi yazdırılabilir US-ASCII ile sınırlı.
+- Türkçe Q klavye düzenindeki `ç, ğ, ı, İ, ö, ş, ü` karakterleri ve temel ASCII metin desteklenir. Hedef bilgisayarın klavye düzeni Türkçe Q olmalıdır; diğer uluslararası düzenler desteklenmez.
 
 Geliştirme dalında kaynak testleri ve firmware derlemesi başarılıdır. CI başarısı, Wi-Fi panelinin veya Wi-Fi/BLE eşzamanlılığının donanımda çalıştığını kanıtlamaz. Kalan işler [takip belgesinde](docs/REMAINING_WORK.md) ve [GitHub Issues](https://github.com/Praxis1071/pico-w-ble-hid/issues) bölümünde izlenir.
 
@@ -111,7 +111,7 @@ HELP
 QUIT
 ```
 
-Tırnaklar metin sınırlarını belirtmek için isteğe bağlıdır. `TEXT` şu an 1–90 yazdırılabilir US-ASCII karakterini kabul eder. Türkçe karakterler ve uluslararası klavye düzenleri henüz desteklenmez; araç desteklenmeyen karakteri açıkça bildirir. Araç USB CDC kullanır; USB HID oluşturmaz ve bağlantı kurulduğunda otomatik tuş göndermez.
+Tırnaklar metin sınırlarını belirtmek için isteğe bağlıdır. `TEXT` 1–90 karakter kabul eder; temel ASCII ve Türkçe Q üzerindeki `ç, ğ, ı, İ, ö, ş, ü` karakterleri desteklenir. Hedef bilgisayarın klavye düzenini **Türkçe Q** olarak ayarla. Araç desteklenmeyen karakterleri açıkça bildirir. Araç USB CDC kullanır; USB HID oluşturmaz ve bağlantı kurulduğunda otomatik tuş göndermez.
 
 Linux seri port izni reddedilirse CachyOS/Arch üzerinde komutları **bu sırayla** çalıştır:
 
@@ -147,9 +147,9 @@ Firmware başladıktan sonra telefonunu veya bilgisayarını şu ağa bağla:
 - **SSID:** `PicoW-BLE-HID`
 - **Wi-Fi WPA2 parolası:** `pico-w-setup`
 - **Panel adresi:** `http://192.168.4.1/`
-- **Panel parolası:** `1071`
+- **Panel parolası:** Yok; Wi-Fi WPA2 parolası tek erişim korumasıdır.
 
-**Not:** Wi-Fi erişim noktası görünür ve istemci bağlanabilir; ancak web panelinin açılması şu an bilinen bir sorundur, henüz çalışır kabul edilmemelidir. Varsayılan parolalar herkese açık kaynakta yer alır. Kendi kullanımında `firmware/web_server.c` içindeki `AP_PASSWORD` ve `WEB_PASSWORD` sabitlerini değiştir.
+**Güvenlik:** Panelde ikinci bir parola yoktur. WPA2 korumalı Wi-Fi ağına bağlanabilen herkes web panelinden açıkça komut gönderebilir. Ağ parolasını yalnızca güvendiğin kişilerle paylaş.
 
 ## Sorun giderme
 
@@ -162,7 +162,7 @@ Firmware başladıktan sonra telefonunu veya bilgisayarını şu ağa bağla:
 
 ## Güvenli kullanım
 
-Yalnızca kendi cihazlarında veya açıkça yetkilendirildiğin sistemlerde kullan. Kullanıcı açıkça komut vermedikçe tuş gönderilmemelidir. Web kontrol paneli yalnızca Pico W'nin kendi yerel erişim noktasından erişilebilir olmalı ve kimlik doğrulaması gerektirmelidir.
+Yalnızca kendi cihazlarında veya açıkça yetkilendirildiğin sistemlerde kullan. Kullanıcı açıkça komut vermedikçe tuş gönderilmemelidir. Web kontrol paneli yalnızca Pico W'nin WPA2 korumalı yerel erişim noktasından erişilebilir olmalıdır. Panel ayrıca parola istemez; ağa erişimi olan herkes komut gönderebilir.
 
 ## Depo yapısı
 
