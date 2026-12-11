@@ -251,21 +251,21 @@ static bool header_is_form_encoded(const char *request, const char *headers_end)
             found = true;
             const char *value = colon + 1;
             const char *value_end = line_end;
-            while (value < value_end && (*value == ' ' || *value == '\\t')) value++;
-            while (value_end > value && (value_end[-1] == ' ' || value_end[-1] == '\\t')) value_end--;
+            while (value < value_end && (*value == ' ' || *value == '\t')) value++;
+            while (value_end > value && (value_end[-1] == ' ' || value_end[-1] == '\t')) value_end--;
             if ((size_t)(value_end - value) < sizeof(media_type) - 1 ||
                 !ascii_equal_ci(value, media_type, sizeof(media_type) - 1)) return false;
             value += sizeof(media_type) - 1;
-            while (value < value_end && (*value == ' ' || *value == '\\t')) value++;
+            while (value < value_end && (*value == ' ' || *value == '\t')) value++;
             if (value == value_end) continue;
             if (*value++ != ';') return false;
-            while (value < value_end && (*value == ' ' || *value == '\\t')) value++;
+            while (value < value_end && (*value == ' ' || *value == '\t')) value++;
             if ((size_t)(value_end - value) < 7 ||
                 !ascii_equal_ci(value, "charset", 7)) return false;
             value += 7;
-            while (value < value_end && (*value == ' ' || *value == '\\t')) value++;
+            while (value < value_end && (*value == ' ' || *value == '\t')) value++;
             if (value == value_end || *value++ != '=') return false;
-            while (value < value_end && (*value == ' ' || *value == '\\t')) value++;
+            while (value < value_end && (*value == ' ' || *value == '\t')) value++;
             if ((size_t)(value_end - value) != 5 ||
                 !ascii_equal_ci(value, "utf-8", 5)) return false;
         }
