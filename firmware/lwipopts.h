@@ -6,7 +6,7 @@
 #define LWIP_SOCKET                 0
 #define MEM_LIBC_MALLOC             0
 #define MEM_ALIGNMENT               4
-#define MEM_SIZE                    4000
+#define MEM_SIZE                    16000
 #define MEMP_NUM_TCP_SEG            32
 #define MEMP_NUM_ARP_QUEUE          10
 #define PBUF_POOL_SIZE              24
@@ -17,6 +17,7 @@
 #define LWIP_RAW                    1
 #define LWIP_IPV4                   1
 #define LWIP_TCP                    1
+#define TCP_LISTEN_BACKLOG           1
 #define LWIP_UDP                    1
 #define LWIP_DHCP                   1
 #define LWIP_DNS                    1

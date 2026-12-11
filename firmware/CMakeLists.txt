@@ -20,6 +20,7 @@ target_include_directories(pico_w_ble_hid PRIVATE
 
 target_link_libraries(pico_w_ble_hid PRIVATE
     pico_stdlib
+    pico_sync
     pico_cyw43_arch_lwip_threadsafe_background
     pico_btstack_cyw43
     pico_btstack_ble

@@ -89,28 +89,27 @@ def normalize_command(raw: str, *, one_shot: bool = False) -> str | None:
         if len(payload) >= 2 and payload[0] == payload[-1] and payload[0] in ('"', "'"):
             payload = payload[1:-1]
 
-    if (
-        not payload
-        or len(payload) > 90
-        or not payload.isascii()
-        or any(ord(char) < 32 or ord(char) > 126 for char in payload)
-    ):
-        unsupported = sorted({char for char in payload if not char.isascii()})
+    supported_turkish = set("çÇğĞıİöÖşŞüÜ")
+    unsupported = sorted({
+        char for char in payload
+        if (ord(char) < 32 or ord(char) > 126)
+        and char not in supported_turkish
+    })
+    if not payload or len(payload) > 90 or unsupported:
         if unsupported:
             chars = ", ".join(
                 f"{char!r} (U+{ord(char):04X})" for char in unsupported[:5]
             )
             raise ValueError(
-                "Turkish/Unicode characters are not supported by the current "
-                f"US-keyboard firmware: {chars}. Use basic English characters "
-                "for now."
+                "Unsupported character for the Turkish Q keyboard mapping: "
+                f"{chars}."
             )
-        raise ValueError("TEXT accepts 1–90 printable characters (ASCII only).")
+        raise ValueError("TEXT accepts 1–90 supported printable characters.")
     return f"TEXT {payload}"
 
 
 def send_command(connection, command: str) -> None:
-    connection.write((command + "\n").encode("ascii"))
+    connection.write((command + "\n").encode("utf-8"))
     connection.flush()
 
 
@@ -133,9 +132,17 @@ def run_one_shot(connection, command: str) -> int:
     deadline = time.monotonic() + 1.2
     while time.monotonic() < deadline:
         line = connection.readline()
-        if line:
-            print(line.decode("utf-8", errors="replace").rstrip())
-    return 0
+        if not line:
+            continue
+        message = line.decode("utf-8", errors="replace").rstrip()
+        print(message)
+        if "[ERR]" in message:
+            return 1
+        if "[OK] queued " in message or "[STATUS]" in message:
+            return 0
+
+    print("[USB] Pico W did not confirm the command.", file=sys.stderr)
+    return 1
 
 
 def run_interactive(connection, port: str) -> int:
@@ -161,7 +168,7 @@ def run_interactive(connection, port: str) -> int:
                 print(
                     "Type text directly or use TEXT <text> (quotes optional), "
                     "KEY ENTER/TAB/ESC/BACKSPACE/SPACE/UP/DOWN/LEFT/RIGHT/"
-                    "CTRL+L, STATUS or QUIT. Text currently supports ASCII only."
+                    "CTRL+L, STATUS or QUIT. Text supports ASCII and Turkish Q characters."
                 )
                 continue
             try:
@@ -177,6 +184,25 @@ def run_interactive(connection, port: str) -> int:
         stop.set()
         reader.join(timeout=0.5)
     return 0
+
+
+def print_permission_help() -> None:
+    print(
+        "[USB] Serial port permission denied. Fix it on CachyOS/Arch:\n"
+        "  1. Add your user to the correct serial-device group (uucp):\n"
+        '     sudo usermod -aG uucp "$USER"\n'
+        "  2. Then activate the new group in this terminal (run AFTER usermod):\n"
+        "     newgrp uucp\n"
+        "  3. Check that uucp is listed and inspect the Pico device:\n"
+        "     id -nG\n"
+        "     stat -c '%A %U:%G %n' /dev/ttyACM0\n"
+        "  4. Try again (do NOT use sudo):\n"
+        "     python3 picousb.py\n"
+        "If you prefer, log out of your desktop session and log back in "
+        "instead of running 'newgrp uucp'. If the device is not "
+        "/dev/ttyACM0, use the path shown by the serial-port listing.",
+        file=sys.stderr,
+    )
 
 
 def main() -> int:
@@ -205,12 +231,7 @@ def main() -> int:
             return run_interactive(connection, port)
     except (RuntimeError, ValueError, OSError, serial.SerialException) as error:
         if isinstance(error, PermissionError) or "Permission denied" in str(error):
-            print(
-                "[USB] Serial port permission denied. On CachyOS/Arch, run: "
-                "sudo usermod -aG uucp $USER, then log out and back in. "
-                "Do not run picousb.py with sudo.",
-                file=sys.stderr,
-            )
+            print_permission_help()
         else:
             print(f"[USB] {error}", file=sys.stderr)
         return 1

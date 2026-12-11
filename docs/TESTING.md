@@ -5,10 +5,11 @@ Testleri yalnızca kendi Pico W cihazında ve yetkili olduğun hedef bilgisayard
 ## 1. Firmware'i yükle ve BLE'yi eşleştir
 
 1. Pico W'yi BOOTSEL modunda bağla.
-2. Depo kökündeki firmware kurulum scriptini çalıştır: `bash install.sh`.
-3. Bluetooth ayarlarından `PicoW BLE Keyboard` cihazını bul.
-4. Eşleştirme isteğini hedef bilgisayardan onayla.
-5. BLE bağlantısı kurulduğunda kendiliğinden tuş yazılmadığını doğrula.
+2. Güncel Wi-Fi düzeltmelerini test etmek için geliştirme dalına geç: `git switch fix/wifi-web-panel-and-hardware-validation`.
+3. Depo kökündeki firmware kurulum scriptini çalıştır: `bash install.sh`.
+4. Bluetooth ayarlarından `PicoW BLE Keyboard` cihazını bul.
+5. Eşleştirme isteğini hedef bilgisayardan onayla.
+6. BLE bağlantısı kurulduğunda kendiliğinden tuş yazılmadığını doğrula.
 
 ## 2. USB aracı: picousb.py
 
@@ -57,9 +58,9 @@ QUIT
 ```
 
 - `STATUS`: BLE HID bağlantısının komut almaya hazır olup olmadığını gösterir.
-- `TEXT`: US-ASCII karakterlerini BLE klavye girdisi olarak gönderir.
+- `TEXT`: Temel ASCII ve Türkçe Q üzerindeki `ç, ğ, ı, İ, ö, ş, ü` karakterlerini BLE klavye girdisi olarak gönderir. Hedef bilgisayarın klavye düzeni Türkçe Q olmalıdır.
 - `KEY`: izin verilen temel tuşlardan birini gönderir.
-- Türkçe karakterler ve tüm uluslararası klavye düzenleri henüz desteklenmez.
+- Türkçe Q dışındaki uluslararası klavye düzenleri desteklenmez; hedef bilgisayarda Türkçe Q seçili olmalıdır.
 - Komutlar yalnızca BLE bağlantısı şifreliyse ve hedef HID bildirimlerine abone olmuşsa kuyruğa alınır.
 - Metin komutları ve kuyruk boyutu sınırlıdır; geçersiz karakterler reddedilir.
 - USB aracı yalnızca CDC seri bağlantısı kullanır; USB HID klavye arayüzü oluşturmaz.
@@ -101,7 +102,7 @@ Bu ayarları yaptıktan sonra araç normal kullanıcı olarak çalışmalıdır.
 - Eşleştirme, bağlanma veya yeniden bağlanma otomatik tuş göndermez.
 - BLE şifrelemesi yoksa komut reddedilir.
 - HID bildirimleri etkin değilse komut reddedilir.
-- Geçersiz komutlar ve US-ASCII dışı karakterler reddedilir.
+- Geçersiz komutlar ve desteklenmeyen Unicode karakterleri reddedilir.
 - Kuyruk doluysa yeni komut reddedilir.
 - USB bağlantısı yalnızca CDC seri arayüzüdür; USB HID klavye arayüzü oluşturulmaz.
 
@@ -147,20 +148,20 @@ python picousb.py
 ## 6. Wi-Fi paneli testleri
 
 1. Telefonda/ikinci bilgisayarda `PicoW-BLE-HID` ağına bağlan; WPA2 parolası `pico-w-setup`.
-2. İstemcinin DHCP ile `192.168.4.16`–`192.168.4.23` aralığında adres aldığını kontrol et.
+2. İstemcinin DHCP ile `192.168.4.16`–`192.168.4.23` aralığında adres aldığını ve ağ geçidinin `192.168.4.1` olduğunu kontrol et.
 3. Tarayıcıda `http://192.168.4.1/` adresini aç. Bu yerel panel için internet bağlantısı gerekmez; cihazın Wi-Fi ağına bağlı kal.
-4. Panel parolası `1071` ile giriş yap.
+4. Panel doğrudan açılır; ikinci parola istenmez. WPA2 Wi-Fi parolası tek erişim korumasıdır.
 5. BLE klavye hedef bilgisayara bağlı ve hazır değilken metin/tuş komutlarının reddedildiğini doğrula.
-6. BLE hazır olduğunda kısa bir metni ve birkaç temel tuşu açıkça gönder.
-7. Yanlış panel parolasıyla API isteğinin reddedildiğini doğrula.
+6. BLE hazır olduğunda kısa bir metni ve birkaç temel tuşu açıkça gönder. `&`, `%`, `+` gibi URL kodlaması gerektiren karakterleri de dene.
+7. Wi-Fi ağına bağlanan istemcilerin paneli kullanabildiğini doğrula.
 8. Sayfa açılmıyorsa istemcinin aldığı IP adresini, ağ geçidinin `192.168.4.1` olduğunu ve seri günlükte HTTP sunucusunun başlatıldığını kontrol et.
 
-AP ve panel parolaları kaynak kodda varsayılan değer olarak yer alır; gerçek cihazında bunları değiştir. Wi-Fi ve BLE'nin aynı anda çalışması gerçek cihazda doğrulanmalıdır.
+Yalnızca AP WPA2 parolası kaynak kodda varsayılandır; gerçek kullanımda `firmware/web_server.c` içindeki `AP_PASSWORD` değerini değiştir. Panelde ikinci parola yoktur; ağa bağlanan tüm istemciler komut gönderebilir. Wi-Fi ve BLE'nin aynı anda çalışması gerçek cihazda doğrulanmalıdır.
 
 ## 7. Sonraki aşamada test edilecekler
 
 - WPA2 korumalı Wi-Fi AP'nin açılması.
-- Web panelinin parola doğrulaması olmadan komut kabul etmemesi.
+- Web panelinin yalnızca WPA2 korumalı yerel AP üzerinden erişilebilir olması.
 - Web ve USB girdilerinin aynı BLE HID kuyruğunu kullanması.
 - Wi-Fi trafiği sırasında BLE bağlantısının kararlılığı.
 - Gerçek Pico W üzerinde uzun süreli çalışma ve yeniden bağlantı.

@@ -28,9 +28,10 @@
 #define ADV_INTERVAL_MIN 0x0030
 #define ADV_INTERVAL_MAX 0x0060
 #define KEY_HOLD_TICKS 3
-#define SERIAL_LINE_MAX 96
+#define SERIAL_LINE_MAX 192
 #define KEY_QUEUE_CAPACITY 96
 #define MOD_LEFT_SHIFT 0x02
+#define MOD_RIGHT_ALT 0x40
 #define MOD_LEFT_CTRL 0x01
 
 static const uint8_t hid_keyboard_report_descriptor[] = {
@@ -100,6 +101,9 @@ static uint8_t queue_count = 0;
 static char serial_line[SERIAL_LINE_MAX];
 static uint8_t serial_line_length = 0;
 static bool serial_line_overflow = false;
+static bool web_command_waiting_for_drain = false;
+static uint8_t tx_failures = 0;
+static bool tx_failed = false;
 
 static const uint8_t advertising_data[] = {
     0x02, BLUETOOTH_DATA_TYPE_FLAGS, 0x06,
@@ -124,6 +128,37 @@ static void clear_input_queue(void) {
     hold_ticks = 0;
 }
 
+static void record_tx_failure(void) {
+    if (++tx_failures >= 3) {
+        clear_input_queue();
+        tx_failed = true;
+    }
+}
+
+static bool request_hid_send_now(tx_state_t pending_state, tx_state_t retry_state) {
+    /*
+     * Mark the expected callback state before registering it. BTstack may
+     * deliver the callback as part of the request path.
+     */
+    tx_state = pending_state;
+    uint8_t status = hids_device_request_can_send_now_event(connection_handle);
+    if (status == ERROR_CODE_SUCCESS) {
+        return true;
+    }
+    /*
+     * COMMAND_DISALLOWED means a can-send callback is already registered.
+     * That callback is still pending; keep the pending TX state and let it run.
+     * Treating this as a send failure makes the callback arrive in TX_IDLE,
+     * where it is ignored, and can exhaust retries for both USB and Wi-Fi.
+     */
+    if (status == ERROR_CODE_COMMAND_DISALLOWED) {
+        return true;
+    }
+    tx_state = retry_state;
+    record_tx_failure();
+    return false;
+}
+
 static bool append_strokes(const key_stroke_t *strokes, size_t count) {
     if (!hid_ready() || count == 0 || count > KEY_QUEUE_CAPACITY - queue_count) {
         return false;
@@ -138,54 +173,88 @@ static bool append_strokes(const key_stroke_t *strokes, size_t count) {
 
 static bool map_ascii(char ch, key_stroke_t *out) {
     out->modifier = 0;
+    /* Turkish Q layout: HID usages identify physical key positions. */
     if (ch >= 'a' && ch <= 'z') {
-        out->keycode = (uint8_t)(0x04 + ch - 'a');
+        out->keycode = ch == 'i' ? 0x34 : (uint8_t)(0x04 + ch - 'a');
         return true;
     }
     if (ch >= 'A' && ch <= 'Z') {
         out->modifier = MOD_LEFT_SHIFT;
-        out->keycode = (uint8_t)(0x04 + ch - 'A');
+        out->keycode = ch == 'I' ? 0x0c : (uint8_t)(0x04 + ch - 'A');
         return true;
     }
-    if (ch >= '1' && ch <= '9') {
-        out->keycode = (uint8_t)(0x1e + ch - '1');
-        return true;
-    }
-    if (ch == '0') { out->keycode = 0x27; return true; }
     switch (ch) {
         case ' ': out->keycode = 0x2c; return true;
-        case '-': out->keycode = 0x2d; return true;
-        case '_': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2d; return true;
-        case '=': out->keycode = 0x2e; return true;
-        case '+': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2e; return true;
-        case '[': out->keycode = 0x2f; return true;
-        case '{': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2f; return true;
-        case ']': out->keycode = 0x30; return true;
-        case '}': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x30; return true;
-        case '\\': out->keycode = 0x31; return true;
-        case '|': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x31; return true;
-        case ';': out->keycode = 0x33; return true;
-        case ':': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x33; return true;
-        case '\'': out->keycode = 0x34; return true;
-        case '"': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x34; return true;
-        case '`': out->keycode = 0x35; return true;
-        case '~': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x35; return true;
-        case ',': out->keycode = 0x36; return true;
-        case '<': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x36; return true;
-        case '.': out->keycode = 0x37; return true;
-        case '>': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x37; return true;
-        case '/': out->keycode = 0x38; return true;
-        case '?': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x38; return true;
+        case '1': out->keycode = 0x1e; return true;
+        case '2': out->keycode = 0x1f; return true;
+        case '3': out->keycode = 0x20; return true;
+        case '4': out->keycode = 0x21; return true;
+        case '5': out->keycode = 0x22; return true;
+        case '6': out->keycode = 0x23; return true;
+        case '7': out->keycode = 0x24; return true;
+        case '8': out->keycode = 0x25; return true;
+        case '9': out->keycode = 0x26; return true;
+        case '0': out->keycode = 0x27; return true;
         case '!': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x1e; return true;
-        case '@': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x1f; return true;
-        case '#': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x20; return true;
-        case '$': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x21; return true;
+        case '\'': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x1f; return true;
+        case '^': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x20; return true;
+        case '+': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x21; return true;
         case '%': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x22; return true;
-        case '^': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x23; return true;
-        case '&': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x24; return true;
-        case '*': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x25; return true;
-        case '(': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x26; return true;
-        case ')': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x27; return true;
+        case '&': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x23; return true;
+        case '/': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x24; return true;
+        case '(': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x25; return true;
+        case ')': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x26; return true;
+        case '=': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x27; return true;
+        case '*': out->keycode = 0x2d; return true;
+        case '?': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2d; return true;
+        case '-': out->keycode = 0x2e; return true;
+        case '_': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2e; return true;
+        case '"': out->keycode = 0x35; return true;
+        case '#': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x20; return true;
+        case '$': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x21; return true;
+        case '@': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x14; return true;
+        case '[': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x25; return true;
+        case 92: out->modifier = MOD_RIGHT_ALT; out->keycode = 0x2d; return true;
+        case ']': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x26; return true;
+        case 0x60: out->modifier = MOD_RIGHT_ALT; out->keycode = 0x31; return true;
+        case '{': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x24; return true;
+        case '|': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x2e; return true;
+        case '}': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x27; return true;
+        case '~': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x30; return true;
+        case ',': out->keycode = 0x31; return true;
+        case ';': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x31; return true;
+        case '.': out->keycode = 0x38; return true;
+        case ':': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x38; return true;
+        case '<': out->keycode = 0x64; return true;
+        case '>': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x64; return true;
+        default: return false;
+    }
+}
+
+static bool map_utf8_character(const uint8_t *text, size_t remaining,
+                               size_t *consumed, key_stroke_t *out) {
+    if (!text || !consumed || !out || remaining == 0) return false;
+    *consumed = 1;
+    if (text[0] < 0x80) return map_ascii((char)text[0], out);
+    if (remaining < 2 || (text[0] & 0xe0) != 0xc0 ||
+        (text[1] & 0xc0) != 0x80) return false;
+    uint16_t cp = (uint16_t)(((text[0] & 0x1f) << 6) | (text[1] & 0x3f));
+    if (cp < 0x80) return false;
+    *consumed = 2;
+    out->modifier = 0;
+    switch (cp) {
+        case 0x00e7: out->keycode = 0x37; return true; /* ç */
+        case 0x00c7: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x37; return true; /* Ç */
+        case 0x011f: out->keycode = 0x2f; return true; /* ğ */
+        case 0x011e: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2f; return true; /* Ğ */
+        case 0x0131: out->keycode = 0x0c; return true; /* ı */
+        case 0x0130: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x34; return true; /* İ */
+        case 0x00f6: out->keycode = 0x36; return true; /* ö */
+        case 0x00d6: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x36; return true; /* Ö */
+        case 0x015f: out->keycode = 0x33; return true; /* ş */
+        case 0x015e: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x33; return true; /* Ş */
+        case 0x00fc: out->keycode = 0x30; return true; /* ü */
+        case 0x00dc: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x30; return true; /* Ü */
         default: return false;
     }
 }
@@ -216,17 +285,25 @@ static bool process_serial_command(char *line) {
         return true;
     }
     if (strncmp(line, "TEXT ", 5) == 0) {
-        const char *text = line + 5;
-        size_t len = strlen(text);
-        if (len == 0 || len > KEY_QUEUE_CAPACITY) {
-            printf("[ERR] TEXT length must be 1..%u characters\n", KEY_QUEUE_CAPACITY);
+        const uint8_t *text = (const uint8_t *)(line + 5);
+        size_t byte_len = strlen((const char *)text);
+        size_t offset = 0;
+        size_t characters = 0;
+        if (byte_len == 0 || byte_len > 180) {
+            printf("[ERR] TEXT length must be 1..90 characters\n");
             return false;
         }
-        for (size_t i = 0; i < len; i++) {
-            if (!map_ascii(text[i], &staged[count])) {
-                printf("[ERR] Unsupported character at position %u (US ASCII only)\n", (unsigned)(i + 1));
+        while (offset < byte_len) {
+            size_t consumed = 0;
+            if (characters >= 90 ||
+                !map_utf8_character(text + offset, byte_len - offset,
+                                    &consumed, &staged[count])) {
+                printf("[ERR] Unsupported or invalid character at position %u; use Turkish Q text\n",
+                       (unsigned)(characters + 1));
                 return false;
             }
+            offset += consumed;
+            characters++;
             count++;
         }
     } else if (strncmp(line, "KEY ", 4) == 0) {
@@ -273,13 +350,17 @@ static void serial_receive_char(int ch) {
     }
 }
 
-static void send_keyboard_report(uint8_t modifier, uint8_t keycode) {
+static bool send_keyboard_report(uint8_t modifier, uint8_t keycode) {
     const uint8_t report[8] = { modifier, 0, keycode, 0, 0, 0, 0, 0 };
+    uint8_t status;
     if (protocol_mode == 0) {
-        hids_device_send_boot_keyboard_input_report(connection_handle, report, sizeof(report));
+        status = hids_device_send_boot_keyboard_input_report(
+            connection_handle, report, sizeof(report));
     } else {
-        hids_device_send_input_report(connection_handle, report, sizeof(report));
+        status = hids_device_send_input_report(
+            connection_handle, report, sizeof(report));
     }
+    return status == ERROR_CODE_SUCCESS;
 }
 
 bool firmware_hid_ready(void) {
@@ -296,7 +377,15 @@ static void service_timer_handler(btstack_timer_source_t *timer) {
 
     char web_command[SERIAL_LINE_MAX];
     if (web_server_take_command(web_command, sizeof(web_command))) {
-        process_serial_command(web_command);
+        bool accepted = process_serial_command(web_command);
+        if (accepted) {
+            tx_failures = 0;
+            tx_failed = false;
+            web_command_waiting_for_drain = true;
+        } else {
+            web_command_waiting_for_drain = false;
+            web_server_command_complete(false);
+        }
     }
 
     if (!hid_ready()) {
@@ -304,12 +393,28 @@ static void service_timer_handler(btstack_timer_source_t *timer) {
     } else if (tx_state == TX_WAIT_RELEASE) {
         if (hold_ticks > 0) hold_ticks--;
         if (hold_ticks == 0) {
-            tx_state = TX_RELEASE_PENDING;
-            hids_device_request_can_send_now_event(connection_handle);
+            request_hid_send_now(TX_RELEASE_PENDING, TX_WAIT_RELEASE);
         }
     } else if (tx_state == TX_IDLE && queue_count > 0) {
-        tx_state = TX_PRESS_PENDING;
-        hids_device_request_can_send_now_event(connection_handle);
+        request_hid_send_now(TX_PRESS_PENDING, TX_IDLE);
+    }
+
+    if (tx_failed) {
+        if (web_command_waiting_for_drain) {
+            web_server_command_complete(false);
+            web_command_waiting_for_drain = false;
+        }
+        tx_failed = false;
+    }
+
+    if (web_command_waiting_for_drain) {
+        if (!hid_ready()) {
+            web_server_command_complete(false);
+            web_command_waiting_for_drain = false;
+        } else if (queue_count == 0 && tx_state == TX_IDLE) {
+            web_server_command_complete(true);
+            web_command_waiting_for_drain = false;
+        }
     }
 
     btstack_run_loop_set_timer(&service_timer, 10);
@@ -368,14 +473,27 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
             }
             if (tx_state == TX_PRESS_PENDING && queue_count > 0) {
                 key_stroke_t key = key_queue[queue_head];
-                send_keyboard_report(key.modifier, key.keycode);
-                tx_state = TX_WAIT_RELEASE;
-                hold_ticks = KEY_HOLD_TICKS;
+                if (send_keyboard_report(key.modifier, key.keycode)) {
+                    tx_failures = 0;
+                    tx_state = TX_WAIT_RELEASE;
+                    hold_ticks = KEY_HOLD_TICKS;
+                } else {
+                    record_tx_failure();
+                    tx_state = TX_IDLE;
+                }
             } else if (tx_state == TX_RELEASE_PENDING && queue_count > 0) {
-                send_keyboard_report(0, 0);
-                queue_head = (uint8_t)((queue_head + 1) % KEY_QUEUE_CAPACITY);
-                queue_count--;
-                tx_state = TX_IDLE;
+                if (send_keyboard_report(0, 0)) {
+                    tx_failures = 0;
+                    queue_head = (uint8_t)((queue_head + 1) % KEY_QUEUE_CAPACITY);
+                    queue_count--;
+                    tx_state = TX_IDLE;
+                } else {
+                    record_tx_failure();
+                    if (!tx_failed) {
+                        tx_state = TX_WAIT_RELEASE;
+                        hold_ticks = 0;
+                    }
+                }
             }
             break;
 
@@ -501,10 +619,10 @@ int main(void) {
 
     printf("\nPico W BLE HID Keyboard ready\n");
     printf("USB interface: Serial CDC only (no USB HID)\n");
-    printf("Commands: TEXT <ASCII>, KEY <name>, STATUS\n");
-    printf("Example: TEXT Hello from Pico W\n");
+    printf("Commands: TEXT <text>, KEY <name>, STATUS (Turkish Q layout)\n");
+    printf("Example: TEXT Merhaba dunya\n");
     printf("Keys: ENTER, TAB, ESC, BACKSPACE, SPACE, UP, DOWN, LEFT, RIGHT, CTRL+L\n");
-    printf("Keystrokes require an encrypted BLE connection and HID subscription.\n");
+    printf("Use Turkish Q layout on the target; keystrokes require encrypted BLE and HID subscription.\n");
 
     if (!web_server_init()) {
         panic("Wi-Fi AP / HTTP server initialization failed");
