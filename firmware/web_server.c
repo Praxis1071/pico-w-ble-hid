@@ -28,6 +28,10 @@ static struct tcp_pcb *http_listener;
 static bool client_active;
 static char pending_command[192];
 static bool command_pending;
+static bool command_processing;
+static bool command_done;
+static bool command_success;
+static uint32_t command_sequence;
 static critical_section_t command_lock;
 
 static const char page[] =
@@ -50,8 +54,8 @@ static const char page[] =
 "<script>const $=id=>document.getElementById(id);"
 "async function request(action,value=''){const body=new URLSearchParams({action,value});return fetch('/api',{method:'POST',headers:{'X-Pico-Request':'1','Content-Type':'application/x-www-form-urlencoded'},body});}"
 "async function sendText(){const v=$('text').value;if(!v||v.length>90||!/^[\\x20-\\x7eçğıİöşüÇĞIÖŞÜ]+$/u.test(v)){$('message').textContent='Desteklenen ASCII/Türkçe Q karakterlerini kullan (en fazla 90).';return;}await send('text',v);}"
-"async function sendKey(k){await send('key',k)}async function send(a,v){try{const r=await request(a,v);$('message').textContent=r.ok?'Komut işlenmek üzere kabul edildi.':'Komut reddedildi.';}catch(e){$('message').textContent='Bağlantı hatası.';}}"
-"async function refresh(){try{const r=await request('status');if(!r.ok)throw Error();const s=await r.json();$('status').textContent='BLE HID: '+(s.ready?'Hazır':'Hazır değil');}catch(e){$('status').textContent='BLE durumu alınamadı';}}"
+"async function sendKey(k){await send('key',k)}async function send(a,v){try{const r=await request(a,v);const accepted=await r.json();if(!r.ok){$('message').textContent='Komut reddedildi: '+r.status;return;}for(let i=0;i<40;i++){await new Promise(resolve=>setTimeout(resolve,100));const s=await (await fetch('/status',{cache:'no-store'})).json();if(s.id===accepted.id&&s.done){$('message').textContent=s.success?'Komut BLE HID kuyruğuna eklendi.':'Firmware komutu reddetti; BLE hazır mı veya kuyruk dolu mu kontrol et.';return;}}$('message').textContent='Komut sonucu zaman aşımına uğradı; BLE durumunu kontrol et.';}catch(e){$('message').textContent='Bağlantı hatası.';}}"
+"async function refresh(){try{const r=await fetch('/status',{cache:'no-store'});if(!r.ok)throw Error();const s=await r.json();$('status').textContent='BLE HID: '+(s.ready?'Hazır':'Hazır değil');}catch(e){$('status').textContent='BLE durumu alınamadı';}}"
 "refresh();setInterval(refresh,3000);</script></html>";
 
 typedef struct {
@@ -343,8 +347,20 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
     }
     if (strncmp(request, "GET /status HTTP/1.1\r\n", 22) == 0 ||
         strncmp(request, "GET /status HTTP/1.0\r\n", 22) == 0) {
-        char body[64];
-        int n = snprintf(body, sizeof(body), "{\"ready\":%s}", firmware_hid_ready() ? "true" : "false");
+        char body[128];
+        bool processing, done, success;
+        uint32_t sequence;
+        critical_section_enter_blocking(&command_lock);
+        processing = command_processing;
+        done = command_done;
+        success = command_success;
+        sequence = command_sequence;
+        critical_section_exit(&command_lock);
+        int n = snprintf(body, sizeof(body),
+            "{\"ready\":%s,\"id\":%lu,\"processing\":%s,\"done\":%s,\"success\":%s}",
+            firmware_hid_ready() ? "true" : "false", (unsigned long)sequence,
+            processing ? "true" : "false", done ? "true" : "false",
+            success ? "true" : "false");
         send_response(pcb, "200 OK", "application/json", body, (size_t)n);
         return;
     }
@@ -419,10 +435,15 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
     }
 
     bool queued = false;
+    uint32_t sequence = 0;
     critical_section_enter_blocking(&command_lock);
-    if (!command_pending) {
+    if (!command_pending && !command_processing) {
         memcpy(pending_command, command, strlen(command) + 1);
         command_pending = true;
+        command_processing = true;
+        command_done = false;
+        command_success = false;
+        sequence = ++command_sequence;
         queued = true;
     }
     critical_section_exit(&command_lock);
@@ -431,7 +452,11 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         send_response(pcb, "429 Too Many Requests", "text/plain", "busy; retry", 11);
         return;
     }
-    send_response(pcb, "202 Accepted", "application/json", "{\"queued\":true}", 14);
+    char result[64];
+    int result_len = snprintf(result, sizeof(result),
+                              "{\"queued\":true,\"id\":%lu}",
+                              (unsigned long)sequence);
+    send_response(pcb, "202 Accepted", "application/json", result, (size_t)result_len);
 }
 static err_t client_poll(void *arg, struct tcp_pcb *pcb) {
     http_client_t *c = arg;
@@ -603,4 +628,12 @@ bool web_server_take_command(char *out, unsigned int capacity) {
     }
     critical_section_exit(&command_lock);
     return available;
+}
+
+void web_server_command_complete(bool success) {
+    critical_section_enter_blocking(&command_lock);
+    command_processing = false;
+    command_done = true;
+    command_success = success;
+    critical_section_exit(&command_lock);
 }
