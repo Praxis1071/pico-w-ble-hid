@@ -42,9 +42,12 @@ class HostToolContractTests(unittest.TestCase):
         self.assertIn('"/dev/ttyACM"', TOOL)
         self.assertIn('"/dev/ttyUSB"', TOOL)
 
-    def test_permission_error_has_arch_guidance(self):
-        self.assertIn("sudo usermod -aG uucp $USER", TOOL)
-        self.assertIn("Do not run picousb.py with sudo", TOOL)
+    def test_permission_error_has_actionable_arch_guidance(self):
+        self.assertIn('sudo usermod -aG uucp "$USER"', TOOL)
+        self.assertIn("newgrp uucp", TOOL)
+        self.assertIn("id -nG", TOOL)
+        self.assertIn("stat -c '%A %U:%G %n' /dev/ttyACM0", TOOL)
+        self.assertIn("Do NOT use sudo", TOOL)
 
     def test_ap_ipv4_is_configured_before_dhcp_and_http(self):
         self.assertIn('#include "lwip/netif.h"', WEB_SERVER)
