@@ -133,11 +133,11 @@ static bool dhcp_send(dhcp_server_t *d, dhcp_msg_t *msg, size_t len) {
     memcpy(p->payload, msg, len);
     ip_addr_t dest;
     u16_t dest_port = PORT_DHCP_CLIENT;
-    if (memcmp(msg->giaddr, "\\0\\0\\0\\0", 4) != 0) {
+    if (memcmp(msg->giaddr, "\0\0\0\0", 4) != 0) {
         IP4_ADDR(ip_2_ip4(&dest), msg->giaddr[0], msg->giaddr[1],
                  msg->giaddr[2], msg->giaddr[3]);
         dest_port = PORT_DHCP_SERVER;
-    } else if (memcmp(msg->ciaddr, "\\0\\0\\0\\0", 4) != 0 &&
+    } else if (memcmp(msg->ciaddr, "\0\0\0\0", 4) != 0 &&
                (((const uint8_t *)&msg->flags)[0] & 0x80u) == 0) {
         IP4_ADDR(ip_2_ip4(&dest), msg->ciaddr[0], msg->ciaddr[1],
                  msg->ciaddr[2], msg->ciaddr[3]);
