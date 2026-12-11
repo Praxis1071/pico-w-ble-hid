@@ -14,20 +14,22 @@ Bu belge, `main` dalında çalışan temel USB CDC + BLE HID yolunu koruyarak ay
 
 ## Açık işler
 
+Kod incelemesinde bulunan sorunlar ve uygulanan düzeltmeler: [Wi-Fi / Web Paneli Teknik İncelemesi](WIFI_WEB_PANEL_ANALYSIS.md).
+
 ### 1. DHCP ve AP ağ yapılandırması
 
 - [ ] Telefonun Pico W AP ağına bağlandığında beklenen DHCP adresini aldığını doğrula.
-- [ ] DHCP sunucusunda soket oluşturma, bind ve yanıt gönderme hatalarını görünür hale getir.
-- [ ] DHCP başlatma başarısızlığını ana firmware'e raporla.
+- [x] DHCP sunucusunda UDP PCB oluşturma/bind ve yanıt gönderme hatalarını görünür hale getir.
+- [x] DHCP başlatma başarısızlığını ana firmware'e raporla.
 - [ ] Telefon IP ve gateway bilgileriyle gerçek cihaz testini tamamla.
 
 **Şu anki bulgu:** Telefon Wi-Fi erişim noktasına bağlanabiliyor. DHCP ile IP alıp almadığı henüz doğrulanmadı.
 
 ### 2. HTTP web paneline erişim
 
-- [ ] HTTP sunucusunun başlatılma, TCP bind/listen, bağlantı kabulü ve istek işleme aşamalarına tanı günlükleri ekle.
-- [ ] `http://192.168.4.1/` adresine telefondan erişim sorununu yeniden üret ve kök nedeni belirle.
-- [ ] HTTP istek tamponu ve tarayıcı başlıklarının boyut sınırlarını incele.
+- [x] HTTP sunucusunun başlatılma, TCP bind/listen ve bağlantı kabulü aşamalarına tanı günlükleri ekle.
+- [ ] `http://192.168.4.1/` adresine telefondan erişim sorununu gerçek cihazda yeniden üret ve kök nedeni doğrula.
+- [x] HTTP istek tamponunu 1536 bayta çıkar ve tarayıcı başlıkları için sınır kontrollerini güçlendir.
 - [ ] Panelin durum ve komut API uç noktalarını gerçek cihazda test et.
 - [ ] Hatalı panel parolasının reddedildiğini doğrula.
 
