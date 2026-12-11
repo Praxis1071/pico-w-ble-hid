@@ -161,7 +161,7 @@ AP ve panel parolaları kaynak kodda varsayılan değer olarak yer alır; gerçe
 ## 7. Sonraki aşamada test edilecekler
 
 - WPA2 korumalı Wi-Fi AP'nin açılması.
-- Web panelinin parola doğrulaması olmadan komut kabul etmemesi.
+- Web panelinin yalnızca WPA2 korumalı yerel AP üzerinden erişilebilir olması.
 - Web ve USB girdilerinin aynı BLE HID kuyruğunu kullanması.
 - Wi-Fi trafiği sırasında BLE bağlantısının kararlılığı.
 - Gerçek Pico W üzerinde uzun süreli çalışma ve yeniden bağlantı.
