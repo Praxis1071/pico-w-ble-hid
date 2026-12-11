@@ -37,7 +37,7 @@ Kod incelemesinde bulunan sorunlar ve uygulanan düzeltmeler: [Wi-Fi / Web Panel
 - [x] HTTP yanıtları için lwIP bellek havuzunu artır; TCP başlatma hatalarında PCB kaynaklarını temizle.
 - [x] TCP listener backlog özelliğini etkinleştir ve her kabul edilen bağlantıda backlog sayacını güncelle.
 - [ ] Panelin durum ve komut API uç noktalarını gerçek cihazda test et.
-- [ ] Hatalı panel parolasının reddedildiğini doğrula.
+- [x] İkinci panel parolasını kaldır; erişimi WPA2 korumalı AP ağıyla sınırla ve cross-site form gönderimlerine karşı özel istek başlığı doğrula.
 
 **Şu anki bulgu:** Önceki firmware ile telefon ağa bağlanabiliyor fakat panel açılmıyordu. Son kod düzeltmeleri henüz Pico W üzerinde denenmediği için yeni durum bilinmiyor.
 
@@ -50,13 +50,14 @@ Kod incelemesinde bulunan sorunlar ve uygulanan düzeltmeler: [Wi-Fi / Web Panel
 
 **Şu anki bulgu:** Henüz gerçek Pico W üzerinde doğrulanmadı.
 
-### 4. Uluslararası klavye ve Türkçe karakterler
+### 4. Türkçe Q klavye desteği
 
-- [ ] USB ve web girdilerinde mevcut US-ASCII sınırlamasını değerlendir.
-- [ ] Türkçe karakterler için hedef klavye düzeniyle uyumlu HID tuş eşlemelerini tasarla.
-- [ ] USB ve web yollarında aynı karakter eşleme davranışını test et.
+- [x] USB ve web girdilerinde UTF-8 metin alımını destekle.
+- [x] Türkçe Q fiziksel tuş eşlemelerini ve büyük/küçük Türkçe karakterleri ekle.
+- [x] Temel ASCII karakterlerini Türkçe Q düzenine göre eşle.
+- [x] USB ve web yollarında ortak firmware eşlemesini kullan.
 
-**Şu anki bulgu:** Yazdırılabilir US-ASCII destekleniyor; Türkçe karakterler ve uluslararası klavye düzenleri desteklenmiyor.
+**Şu anki bulgu:** Kod desteği eklendi; gerçek Pico W ve hedef bilgisayarda kullanıcı testi bekleniyor.
 
 ## Geliştirme ve birleştirme kuralı
 
