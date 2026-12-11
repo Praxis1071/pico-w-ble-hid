@@ -476,8 +476,10 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
                     tx_state = TX_IDLE;
                 } else {
                     record_tx_failure();
-                    tx_state = TX_WAIT_RELEASE;
-                    hold_ticks = 0;
+                    if (!tx_failed) {
+                        tx_state = TX_WAIT_RELEASE;
+                        hold_ticks = 0;
+                    }
                 }
             }
             break;
