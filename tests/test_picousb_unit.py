@@ -33,7 +33,7 @@ class PicoUsbUnitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             picousb.normalize_command("KEY DELETE")
         with self.assertRaises(ValueError):
-            picousb.normalize_command("Merhaba")
+            picousb.normalize_command("Çağrı")
 
     def test_one_shot_succeeds_only_after_device_acknowledgement(self):
         connection = FakeConnection([b"[OK] queued 5 key(s)\\r\\n"])
