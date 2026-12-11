@@ -47,7 +47,7 @@ class HostToolContractTests(unittest.TestCase):
         self.assertIn("newgrp uucp", TOOL)
         self.assertIn("id -nG", TOOL)
         self.assertIn("stat -c '%A %U:%G %n' /dev/ttyACM0", TOOL)
-        self.assertIn("Do NOT use sudo", TOOL)
+        self.assertIn("do NOT use sudo", TOOL)
 
     def test_ap_ipv4_is_configured_before_dhcp_and_http(self):
         self.assertIn('#include "lwip/netif.h"', WEB_SERVER)
