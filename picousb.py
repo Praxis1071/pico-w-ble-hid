@@ -131,8 +131,6 @@ def run_one_shot(connection, command: str) -> int:
     send_command(connection, command)
     print(f"[USB] Sent: {command}")
     deadline = time.monotonic() + 1.2
-    accepted = False
-    rejected = False
     while time.monotonic() < deadline:
         line = connection.readline()
         if not line:
@@ -140,16 +138,12 @@ def run_one_shot(connection, command: str) -> int:
         message = line.decode("utf-8", errors="replace").rstrip()
         print(message)
         if "[ERR]" in message:
-            rejected = True
-        elif "[OK] queued " in message or "[STATUS]" in message:
-            accepted = True
+            return 1
+        if "[OK] queued " in message or "[STATUS]" in message:
+            return 0
 
-    if rejected:
-        return 1
-    if not accepted:
-        print("[USB] Pico W did not confirm the command.", file=sys.stderr)
-        return 1
-    return 0
+    print("[USB] Pico W did not confirm the command.", file=sys.stderr)
+    return 1
 
 
 def run_interactive(connection, port: str) -> int:
