@@ -43,6 +43,8 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("map_named_key", MAIN)
         self.assertIn("map_utf8_character", MAIN)
         self.assertIn("Turkish Q", MAIN)
+        self.assertIn("MOD_RIGHT_ALT", MAIN)
+        self.assertIn("case 0x60", MAIN)
         self.assertIn("#define SERIAL_LINE_MAX 192", MAIN)
 
     def test_no_automatic_keystrokes_or_shell_execution(self):
@@ -58,6 +60,8 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertNotIn("WEB_PASSWORD", WEB)
         self.assertNotIn("x-pico-auth", WEB)
         self.assertNotIn("auth_failures", WEB)
+        self.assertIn('header_value_equals(request, headers_end, "x-pico-request", "1")', WEB)
+        self.assertIn("X-Pico-Request", WEB)
         self.assertIn("parse_content_length", WEB)
         self.assertIn("header_is_present", WEB)
         self.assertIn("header_is_form_encoded", WEB)
