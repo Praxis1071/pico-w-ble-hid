@@ -10,6 +10,7 @@
 #include <string.h>
 #include "pico/cyw43_arch.h"
 #include "pico/time.h"
+#include "pico/critical_section.h"
 #include "lwip/tcp.h"
 #include "lwip/ip4_addr.h"
 #include "lwip/netif.h"
@@ -27,7 +28,8 @@ static dhcp_server_t dhcp_server;
 static struct tcp_pcb *http_listener;
 static bool client_active;
 static char pending_command[96];
-static volatile bool command_pending;
+static bool command_pending;
+static critical_section_t command_lock;
 static uint8_t auth_failures;
 static uint64_t auth_blocked_until_ms;
 
@@ -141,6 +143,7 @@ static void send_response(struct tcp_pcb *pcb, const char *status,
     } else {
         client.response_body = body;
     }
+    tcp_recv(pcb, NULL);
     tcp_sent(pcb, client_sent);
     flush_response(pcb);
 }
@@ -150,70 +153,138 @@ static int hex_value(char c) {
     if (c >= 'A' && c <= 'F') return c - 'A' + 10;
     return -1;
 }
-static bool form_value(const char *body, const char *name, char *out, size_t cap) {
+static bool form_value(const char *body, size_t body_len, const char *name,
+                        char *out, size_t cap) {
     char key[20];
-    int k = snprintf(key, sizeof(key), "%s=", name);
-    const char *p = body;
-    while (p && *p) {
-        if (strncmp(p, key, (size_t)k) == 0) {
-            p += k;
+    int key_len = snprintf(key, sizeof(key), "%s=", name);
+    if (key_len <= 0 || (size_t)key_len >= sizeof(key) || cap == 0) return false;
+
+    size_t pos = 0;
+    while (pos < body_len) {
+        size_t pair_start = pos;
+        while (pos < body_len && body[pos] != '&') pos++;
+        size_t pair_len = pos - pair_start;
+        if (pos < body_len) pos++;
+
+        if (pair_len >= (size_t)key_len &&
+            memcmp(body + pair_start, key, (size_t)key_len) == 0) {
+            size_t i = pair_start + (size_t)key_len;
+            size_t end = pair_start + pair_len;
             size_t used = 0;
-            while (*p && *p != '&') {
-                char c = *p++;
-                if (c == '+') c = ' ';
-                else if (c == '%') {
-                    int hi = hex_value(p[0]), lo = hex_value(p[1]);
+            while (i < end) {
+                char ch = body[i++];
+                if (ch == '+') ch = ' ';
+                else if (ch == '%') {
+                    if (end - i < 2) return false;
+                    int hi = hex_value(body[i]), lo = hex_value(body[i + 1]);
                     if (hi < 0 || lo < 0) return false;
-                    c = (char)((hi << 4) | lo);
-                    p += 2;
+                    ch = (char)((hi << 4) | lo);
+                    i += 2;
                 }
-                if (c == '\0' || c < 0x20 || c > 0x7e || used + 1 >= cap) return false;
-                out[used++] = c;
+                if (ch == '\0' || (unsigned char)ch < 0x20 ||
+                    (unsigned char)ch > 0x7e || used + 1 >= cap) return false;
+                out[used++] = ch;
             }
             out[used] = '\0';
             return true;
         }
-        p = strchr(p, '&');
-        if (p) p++;
     }
     return false;
 }
-static const char *find_header_ci(const char *haystack, const char *needle) {
-    size_t n = strlen(needle);
-    for (const char *p = haystack; *p; ++p) {
-        size_t i = 0;
-        while (i < n && p[i] &&
-               tolower((unsigned char)p[i]) == tolower((unsigned char)needle[i])) i++;
-        if (i == n) return p;
+
+static bool header_name_equal(const char *start, size_t length, const char *name) {
+    size_t n = strlen(name);
+    if (length != n) return false;
+    for (size_t i = 0; i < n; ++i) {
+        if (tolower((unsigned char)start[i]) != tolower((unsigned char)name[i]))
+            return false;
     }
-    return NULL;
+    return true;
+}
+
+static bool header_value_equals(const char *request, const char *headers_end,
+                                const char *name, const char *expected) {
+    const char *line = strstr(request, "\r\n");
+    if (!line) return false;
+    line += 2;
+    size_t expected_len = strlen(expected);
+    while (line < headers_end) {
+        const char *line_end = strstr(line, "\r\n");
+        if (!line_end || line_end > headers_end) return false;
+        const char *colon = memchr(line, ':', (size_t)(line_end - line));
+        if (colon && header_name_equal(line, (size_t)(colon - line), name)) {
+            const char *value = colon + 1;
+            while (value < line_end && (*value == ' ' || *value == '\t')) value++;
+            while (line_end > value && (line_end[-1] == ' ' || line_end[-1] == '\t')) line_end--;
+            return (size_t)(line_end - value) == expected_len &&
+                   memcmp(value, expected, expected_len) == 0;
+        }
+        line = line_end + 2;
+    }
+    return false;
+}
+
+static bool parse_content_length(const char *request, const char *headers_end,
+                                 size_t *length_out) {
+    const char *line = strstr(request, "\r\n");
+    bool found = false;
+    if (!line) return false;
+    line += 2;
+    while (line < headers_end) {
+        const char *line_end = strstr(line, "\r\n");
+        if (!line_end || line_end > headers_end) return false;
+        const char *colon = memchr(line, ':', (size_t)(line_end - line));
+        if (colon && header_name_equal(line, (size_t)(colon - line), "content-length")) {
+            if (found) return false;
+            found = true;
+            const char *p = colon + 1;
+            while (p < line_end && (*p == ' ' || *p == '\t')) p++;
+            if (p == line_end) return false;
+            size_t value = 0;
+            for (; p < line_end; ++p) {
+                if (*p < '0' || *p > '9') return false;
+                unsigned digit = (unsigned)(*p - '0');
+                if (value > (SIZE_MAX - digit) / 10) return false;
+                value = value * 10 + digit;
+            }
+            *length_out = value;
+        }
+        line = line_end + 2;
+    }
+    return found;
 }
 static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int length) {
-    (void)length;
-    printf("[HTTP] request: %.32s\n", request);
-    if (strncmp(request, "GET / HTTP/", 11) == 0) {
+    char *headers_end = strstr(request, "\r\n\r\n");
+    if (!headers_end) {
+        send_response(pcb, "400 Bad Request", "text/plain", "bad request", 11);
+        return;
+    }
+
+    if (strncmp(request, "GET / HTTP/1.1\r\n", 16) == 0 ||
+        strncmp(request, "GET / HTTP/1.0\r\n", 16) == 0) {
         send_response(pcb, "200 OK", "text/html; charset=utf-8", page, sizeof(page) - 1);
         return;
     }
-    if (strncmp(request, "GET /status HTTP/", 17) == 0) {
+    if (strncmp(request, "GET /status HTTP/1.1\r\n", 23) == 0 ||
+        strncmp(request, "GET /status HTTP/1.0\r\n", 23) == 0) {
         char body[64];
         int n = snprintf(body, sizeof(body), "{\"ready\":%s}", firmware_hid_ready() ? "true" : "false");
         send_response(pcb, "200 OK", "application/json", body, (size_t)n);
         return;
     }
-    if (strncmp(request, "POST /api HTTP/", 15) != 0) {
+    if (strncmp(request, "POST /api HTTP/1.1\r\n", 21) != 0 &&
+        strncmp(request, "POST /api HTTP/1.0\r\n", 21) != 0) {
         static const char not_found[] = "{\"error\":\"not found\"}";
         send_response(pcb, "404 Not Found", "application/json", not_found, sizeof(not_found) - 1);
         return;
     }
+
     uint64_t now_ms = time_us_64() / 1000;
     if (now_ms < auth_blocked_until_ms) {
         send_response(pcb, "429 Too Many Requests", "text/plain", "login temporarily locked", 24);
         return;
     }
-    char auth_header[40];
-    snprintf(auth_header, sizeof(auth_header), "x-pico-auth: %s\r\n", WEB_PASSWORD);
-    if (!find_header_ci(request, auth_header)) {
+    if (!header_value_equals(request, headers_end, "x-pico-auth", WEB_PASSWORD)) {
         if (++auth_failures >= 5) {
             auth_failures = 0;
             auth_blocked_until_ms = now_ms + 900000;
@@ -222,15 +293,28 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         send_response(pcb, "401 Unauthorized", "application/json", denied, sizeof(denied) - 1);
         return;
     }
-    auth_failures = 0;
-    char *body = strstr(request, "\r\n\r\n");
-    if (!body) {
-        send_response(pcb, "400 Bad Request", "text/plain", "bad request", 11);
+
+    size_t content_length = 0;
+    if (!parse_content_length(request, headers_end, &content_length) ||
+        content_length > HTTP_BODY_MAX) {
+        send_response(pcb, "400 Bad Request", "text/plain", "invalid content length", 22);
         return;
     }
-    body += 4;
+    if (!header_value_equals(request, headers_end, "content-type",
+                             "application/x-www-form-urlencoded")) {
+        send_response(pcb, "415 Unsupported Media Type", "text/plain", "unsupported content type", 24);
+        return;
+    }
+
+    size_t header_length = (size_t)(headers_end + 4 - request);
+    if (length < header_length || content_length != length - header_length) {
+        send_response(pcb, "400 Bad Request", "text/plain", "incomplete or extra body", 24);
+        return;
+    }
+
+    const char *body = headers_end + 4;
     char action[12] = {0}, value[96] = {0}, command[96] = {0};
-    if (!form_value(body, "action", action, sizeof(action))) {
+    if (!form_value(body, content_length, "action", action, sizeof(action))) {
         send_response(pcb, "400 Bad Request", "text/plain", "invalid action", 14);
         return;
     }
@@ -240,12 +324,14 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         send_response(pcb, "200 OK", "application/json", result, (size_t)n);
         return;
     }
-    if (!form_value(body, "value", value, sizeof(value))) {
+    if (!form_value(body, content_length, "value", value, sizeof(value))) {
         send_response(pcb, "400 Bad Request", "text/plain", "invalid value", 13);
         return;
     }
     if (strcmp(action, "text") == 0) {
-        if (!value[0] || strlen(value) > 90 || snprintf(command, sizeof(command), "TEXT %s", value) >= (int)sizeof(command)) {
+        size_t value_len = strlen(value);
+        if (value_len == 0 || value_len > 90 ||
+            snprintf(command, sizeof(command), "TEXT %s", value) >= (int)sizeof(command)) {
             send_response(pcb, "400 Bad Request", "text/plain", "invalid text", 12);
             return;
         }
@@ -258,16 +344,25 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         send_response(pcb, "400 Bad Request", "text/plain", "unknown action", 14);
         return;
     }
+
     if (!firmware_hid_ready()) {
         send_response(pcb, "409 Conflict", "text/plain", "BLE HID is not ready", 20);
         return;
     }
-    if (command_pending) {
+
+    bool queued = false;
+    critical_section_enter_blocking(&command_lock);
+    if (!command_pending) {
+        memcpy(pending_command, command, strlen(command) + 1);
+        command_pending = true;
+        queued = true;
+    }
+    critical_section_exit(&command_lock);
+
+    if (!queued) {
         send_response(pcb, "429 Too Many Requests", "text/plain", "busy; retry", 11);
         return;
     }
-    strncpy(pending_command, command, sizeof(pending_command) - 1);
-    command_pending = true;
     send_response(pcb, "202 Accepted", "application/json", "{\"queued\":true}", 14);
 }
 static err_t client_poll(void *arg, struct tcp_pcb *pcb) {
@@ -325,16 +420,24 @@ static err_t client_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t e
         handle_request(pcb, c->request, c->length);
         return ERR_OK;
     }
-    char *cl = (char *)find_header_ci(c->request, "content-length:");
-    if (!cl) return ERR_OK;
-    int content_length = atoi(cl + 15);
-    if (content_length < 0 || content_length > HTTP_BODY_MAX) {
+
+    size_t content_length = 0;
+    if (!parse_content_length(c->request, headers_end, &content_length)) {
+        send_response(pcb, "400 Bad Request", "text/plain", "missing or invalid content length", 34);
+        return ERR_OK;
+    }
+    if (content_length > HTTP_BODY_MAX) {
         send_response(pcb, "413 Payload Too Large", "text/plain", "body too large", 14);
         return ERR_OK;
     }
-    unsigned int header_length = (unsigned int)(headers_end + 4 - c->request);
-    if (c->length >= header_length + (unsigned int)content_length)
+    size_t header_length = (size_t)(headers_end + 4 - c->request);
+    if (c->length >= header_length + content_length) {
+        if (c->length != header_length + content_length) {
+            send_response(pcb, "400 Bad Request", "text/plain", "extra request data", 18);
+            return ERR_OK;
+        }
         handle_request(pcb, c->request, c->length);
+    }
     return ERR_OK;
 }
 static void client_error(void *arg, err_t err) {
@@ -361,6 +464,7 @@ static err_t http_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
     return ERR_OK;
 }
 bool web_server_init(void) {
+    critical_section_init(&command_lock);
     cyw43_arch_enable_ap_mode(AP_SSID, AP_PASSWORD, CYW43_AUTH_WPA2_AES_PSK);
     ip_addr_t gateway, mask;
     IP4_ADDR(ip_2_ip4(&gateway), 192, 168, 4, 1);
@@ -408,10 +512,18 @@ bool web_server_init(void) {
     return true;
 }
 bool web_server_take_command(char *out, unsigned int capacity) {
-    if (!command_pending || !out || capacity == 0) return false;
-    strncpy(out, pending_command, capacity - 1);
-    out[capacity - 1] = '\0';
-    command_pending = false;
-    pending_command[0] = '\0';
-    return true;
+    if (!out || capacity == 0) return false;
+    bool available = false;
+    critical_section_enter_blocking(&command_lock);
+    if (command_pending) {
+        size_t length = strlen(pending_command);
+        if (length < capacity) {
+            memcpy(out, pending_command, length + 1);
+            pending_command[0] = '\0';
+            command_pending = false;
+            available = true;
+        }
+    }
+    critical_section_exit(&command_lock);
+    return available;
 }
