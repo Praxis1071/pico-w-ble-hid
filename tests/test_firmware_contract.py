@@ -81,6 +81,14 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("ch == 'i' ? 0x34", ascii_mapper)
         self.assertIn("ch == 'I' ? 0x0c", ascii_mapper)
 
+    def test_web_command_result_is_reported_after_firmware_processing(self):
+        self.assertIn("web_server_command_complete(accepted)", MAIN)
+        self.assertIn("command_processing", WEB)
+        self.assertIn("command_done", WEB)
+        self.assertIn('"id":%lu', WEB)
+        self.assertIn("s.id===accepted.id&&s.done", WEB)
+        self.assertIn("Komut BLE HID kuyruğuna eklendi.", WEB)
+
     def test_web_panel_accepts_the_same_turkish_q_alphabet(self):
         page = WEB.split("static const char page[]", 1)[1].split(
             "typedef struct", 1
