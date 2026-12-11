@@ -30,9 +30,9 @@ Araç yalnızca izin verilen `TEXT`, `KEY` ve `STATUS` protokolünü seri porta 
 
 ## Wi-Fi ve web paneli
 
-Pico W WPA2 korumalı `PicoW-BLE-HID` erişim noktasını açar. Hafif DHCP sunucusu istemcilere adres verir; lwIP raw TCP API ile port 80 üzerinde küçük bir HTTP sunucusu çalışır. Harici web framework'ü, CDN, font veya görsel kullanılmaz. Panel metin girişi, temel tuşlar ve BLE hazır durumunu gösterir. HTTP POST istekleri panel parolasını `X-Pico-Auth` başlığında doğrular; URL/query string içine parola yazılmaz. Komutlar web callback içinde doğrudan BLE kuyruğuna eklenmez; bekleyen komut alanından BLE servis döngüsüne aktarılır.
+Pico W WPA2 korumalı `PicoW-BLE-HID` erişim noktasını açar. Hafif DHCP sunucusu istemcilere adres verir; lwIP raw TCP API ile port 80 üzerinde küçük bir HTTP sunucusu çalışır. Harici web framework'ü, CDN, font veya görsel kullanılmaz. Panel metin girişi, temel tuşlar ve BLE hazır durumunu gösterir. HTTP POST istekleri ek panel parolası istemez; erişim WPA2 korumalı yerel Wi-Fi ağıyla sınırlandırılır. Ağa bağlanan her istemci panelden komut gönderebilir. Komutlar web callback içinde doğrudan BLE kuyruğuna eklenmez; bekleyen komut alanından BLE servis döngüsüne aktarılır.
 
-Varsayılan panel parolası `1071`, AP parolası `pico-w-setup` olarak ayrıdır. Her iki değer de herkese açık kaynakta bulunduğundan özel/üretim parolası değildir; kullanıcı bunları `firmware/web_server.c` içinde değiştirmelidir.
+Panel için ikinci parola yoktur; yalnızca WPA2 erişim noktası parolası (`pico-w-setup`) kullanılır. Bu varsayılan parola herkese açık kaynakta bulunduğundan gerçek kullanımda `firmware/web_server.c` içindeki `AP_PASSWORD` değerini değiştir.
 
 ## Teknik notlar
 
