@@ -35,8 +35,10 @@ class PicoUsbUnitTests(unittest.TestCase):
     def test_rejects_unsupported_key_and_unicode(self):
         with self.assertRaises(ValueError):
             picousb.normalize_command("KEY DELETE")
+        self.assertEqual(picousb.normalize_command("Çağrı"), "TEXT Çağrı")
+        self.assertEqual(picousb.normalize_command("İıÖöŞşÇçĞğÜü"), "TEXT İıÖöŞşÇçĞğÜü")
         with self.assertRaises(ValueError):
-            picousb.normalize_command("Çağrı")
+            picousb.normalize_command("café")
 
     def test_one_shot_succeeds_only_after_device_acknowledgement(self):
         connection = FakeConnection([b"[OK] queued 5 key(s)\r\n"])
