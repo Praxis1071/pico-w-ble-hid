@@ -259,6 +259,9 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
         opt_write_u8(&options, DHCP_OPT_MSG_TYPE, DHCPACK);
         printf("[DHCP] REQUEST -> ACK lease .%u\n", DHCPS_BASE_IP + yi);
     } else if (message_type == DHCPRELEASE || message_type == DHCPDECLINE) {
+        uint8_t *server_id = opt_find(options, options_len, DHCP_OPT_SERVER_ID);
+        if (!server_id || server_id[1] != 4 ||
+            memcmp(server_id + 2, server_addr, 4) != 0) return;
         uint8_t *requested = opt_find(options, options_len, DHCP_OPT_REQUESTED_IP);
         const uint8_t *address = msg.ciaddr;
         if (message_type == DHCPDECLINE) {
