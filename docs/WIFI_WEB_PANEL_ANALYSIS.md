@@ -39,6 +39,18 @@ Sunucu aynı anda yalnızca bir istemci kabul ediyor; başka bağlantı gelirse 
 
 Raspberry Pi Pico örnekleriyle ilgili bir upstream issue, `LWIP_DHCP=0` yapılandırmasında DHCPDISCOVER paketinin lwIP tarafından uygulamaya ulaşmadan düşürülebilmesini anlatıyor. Bu projede `firmware/lwipopts.h` açıkça `LWIP_DHCP=1` tanımladığı için söz konusu özel hata mevcut yapılandırmanın açıklaması değildir.
 
+### 6. HTTP gövdesi, kimlik doğrulama ve ortak komut kuyruğu
+
+Önceki HTTP katmanı istek başlıklarını genel metin aramasıyla buluyor, `Content-Length` değerini `atoi()` ile yorumluyor ve form gövdesini uzunluk sınırı olmadan tarıyordu. Ayrıca `URLSearchParams` kullanan tarayıcıların gönderebildiği `charset=UTF-8` parametresi tam içerik türü eşleşmesiyle reddedilebilirdi. Web ve USB girişleri ortak komut kuyruğuna yazarken açık bir kilit de yoktu.
+
+**Düzeltme:** Başlık adları satır sınırlarında ve büyük/küçük harften bağımsız ayrıştırılıyor; yinelenen kimlik doğrulama/Content-Length/Content-Type başlıkları reddediliyor. Content-Length yalnızca rakamlardan okunuyor, Transfer-Encoding reddediliyor, gövde uzunluğu tam eşleşmeli ve form kod çözümü gövde sınırları içinde yapılıyor. `application/x-www-form-urlencoded` için isteğe bağlı UTF-8 charset destekleniyor. Tuş isimleri izin listesiyle kontrol ediliyor; ortak komut posta kutusu kritik bölümle korunuyor. TCP gönderim belleği artırıldı ve başarısız TCP kurulumlarında PCB temizliği yapılıyor.
+
+### 7. DHCP kiralama yaşam döngüsü
+
+Önceki ek düzeltmelerden sonra da aktif bir istemcinin DISCOVER paketi mevcut kirayı yanlışlıkla kısa teklif süresine indirebilirdi. Aynı istemci farklı bir adres talep ettiğinde ikinci etkin kira da oluşabilirdi. DECLINE mesajında adresin hemen tekrar dağıtılması riski vardı.
+
+**Düzeltme:** Mevcut kira süresi korunuyor, istemci başına tek etkin kira tutuluyor ve DECLINE edilen adres 10 dakika karantinaya alınıyor. Yeni teklifler 60 saniye süreyle ayrılıyor.
+
 ## Henüz donanımda doğrulanması gerekenler
 
 - Telefonun AP'den `192.168.4.16–192.168.4.23` aralığında IP alması ve gateway olarak `192.168.4.1` göstermesi.
