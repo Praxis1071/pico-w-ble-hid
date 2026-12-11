@@ -265,15 +265,15 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         send_response(pcb, "200 OK", "text/html; charset=utf-8", page, sizeof(page) - 1);
         return;
     }
-    if (strncmp(request, "GET /status HTTP/1.1\r\n", 23) == 0 ||
-        strncmp(request, "GET /status HTTP/1.0\r\n", 23) == 0) {
+    if (strncmp(request, "GET /status HTTP/1.1\r\n", 22) == 0 ||
+        strncmp(request, "GET /status HTTP/1.0\r\n", 22) == 0) {
         char body[64];
         int n = snprintf(body, sizeof(body), "{\"ready\":%s}", firmware_hid_ready() ? "true" : "false");
         send_response(pcb, "200 OK", "application/json", body, (size_t)n);
         return;
     }
-    if (strncmp(request, "POST /api HTTP/1.1\r\n", 21) != 0 &&
-        strncmp(request, "POST /api HTTP/1.0\r\n", 21) != 0) {
+    if (strncmp(request, "POST /api HTTP/1.1\r\n", 20) != 0 &&
+        strncmp(request, "POST /api HTTP/1.0\r\n", 20) != 0) {
         static const char not_found[] = "{\"error\":\"not found\"}";
         send_response(pcb, "404 Not Found", "application/json", not_found, sizeof(not_found) - 1);
         return;
