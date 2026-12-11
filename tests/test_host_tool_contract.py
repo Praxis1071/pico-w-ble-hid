@@ -31,6 +31,7 @@ class HostToolContractTests(unittest.TestCase):
         self.assertIn("supported_turkish", TOOL)
         self.assertIn('encode("utf-8")', TOOL)
         self.assertIn("len(payload) > 90", TOOL)
+        self.assertIn("X-Pico-Request", WEB_SERVER)
 
     def test_interactive_mode_accepts_plain_text_and_quoted_text(self):
         self.assertIn("ordinary input is treated as text", TOOL)
