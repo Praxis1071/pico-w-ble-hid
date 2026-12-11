@@ -88,7 +88,7 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("web_server_command_complete(false)", MAIN)
         self.assertIn("command_processing", WEB)
         self.assertIn("command_done", WEB)
-        self.assertIn('"id":%lu', WEB)
+        self.assertIn('\\"id\\":%lu', WEB)
         self.assertIn("s.id===accepted.id&&s.done", WEB)
         self.assertIn("Komut BLE HID kuyruğuna eklendi.", WEB)
 
