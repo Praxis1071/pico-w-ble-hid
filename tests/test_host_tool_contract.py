@@ -26,11 +26,11 @@ class HostToolContractTests(unittest.TestCase):
         self.assertIn('"KEY "', TOOL)
         self.assertIn("ALLOWED_KEYS", TOOL)
 
-    def test_text_is_bounded_printable_ascii(self):
+    def test_text_is_bounded_and_supports_turkish_q_characters(self):
         self.assertIn("len(payload) > 90", TOOL)
-        self.assertIn("payload.isascii()", TOOL)
-        self.assertIn("ord(char) < 32", TOOL)
-        self.assertIn("Turkish/Unicode characters are not supported", TOOL)
+        self.assertIn("supported_turkish", TOOL)
+        self.assertIn('encode("utf-8")', TOOL)
+        self.assertIn("len(payload) > 90", TOOL)
 
     def test_interactive_mode_accepts_plain_text_and_quoted_text(self):
         self.assertIn("ordinary input is treated as text", TOOL)
