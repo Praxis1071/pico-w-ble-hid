@@ -532,6 +532,7 @@ static void client_error(void *arg, err_t err) {
 static err_t http_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
     (void)arg;
     if (err != ERR_OK) return err;
+    if (http_listener) tcp_accepted(http_listener);
     if (client_active) {
         printf("[HTTP] rejected concurrent client; single-client limit reached\n");
         tcp_abort(pcb);
