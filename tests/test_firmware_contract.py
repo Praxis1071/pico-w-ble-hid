@@ -57,6 +57,9 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn('header_value_equals(request, headers_end, "x-pico-auth", WEB_PASSWORD)', WEB)
         self.assertIn("parse_content_length", WEB)
         self.assertIn("header_is_present", WEB)
+        self.assertIn("header_is_form_encoded", WEB)
+        self.assertIn("charset", WEB)
+        self.assertIn("received_len", WEB)
         self.assertIn("supported_key_name", WEB)
         self.assertIn("critical_section_enter_blocking", WEB)
         self.assertIn("auth_blocked_until_ms", WEB)
@@ -68,6 +71,7 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("DHCPREQUEST", DHCP)
         self.assertIn("#define NO_SYS", LWIPOPTS)
         self.assertIn("#define MEM_LIBC_MALLOC", LWIPOPTS)
+        self.assertIn("#define MEM_SIZE                    16000", LWIPOPTS)
 
     def test_disconnect_resets_and_restarts_advertising(self):
         self.assertIn("HCI_EVENT_DISCONNECTION_COMPLETE", MAIN)
@@ -83,6 +87,7 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("DHCPRELEASE", DHCP)
         self.assertIn("msg.ciaddr", DHCP)
         self.assertIn("mac_is_declined", DHCP)
+        self.assertIn("previous_lease", DHCP)
 
     def test_http_rejects_ambiguous_or_unbounded_requests(self):
         self.assertIn("parse_content_length", WEB)
