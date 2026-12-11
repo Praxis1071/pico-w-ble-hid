@@ -48,7 +48,7 @@ static const char page[] =
 "<button class='secondary' onclick='sendKey(&quot;LEFT&quot;)'>←</button><button class='secondary' onclick='sendKey(&quot;DOWN&quot;)'>↓</button><button class='secondary' onclick='sendKey(&quot;RIGHT&quot;)'>→</button></div>"
 "<p id='message' class='hint'>Yalnızca açıkça gönderdiğin metin ve tuşlar iletilir.</p></main>"
 "<script>const $=id=>document.getElementById(id);"
-"async function request(action,value=''){const body=new URLSearchParams({action,value});return fetch('/api',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});}"
+"async function request(action,value=''){const body=new URLSearchParams({action,value});return fetch('/api',{method:'POST',headers:{'X-Pico-Request':'1','Content-Type':'application/x-www-form-urlencoded'},body});}"
 "async function sendText(){const v=$('text').value;if(!v||v.length>90||!/^[\\x20-\\x7eçğıİöşüÇĞIÖŞÜ]+$/u.test(v)){$('message').textContent='Desteklenen ASCII/Türkçe Q karakterlerini kullan (en fazla 90).';return;}await send('text',v);}"
 "async function sendKey(k){await send('key',k)}async function send(a,v){try{const r=await request(a,v);$('message').textContent=r.ok?'Komut işlenmek üzere kabul edildi.':'Komut reddedildi.';}catch(e){$('message').textContent='Bağlantı hatası.';}}"
 "async function refresh(){try{const r=await request('status');if(!r.ok)throw Error();const s=await r.json();$('status').textContent='BLE HID: '+(s.ready?'Hazır':'Hazır değil');}catch(e){$('status').textContent='BLE durumu alınamadı';}}"
@@ -326,6 +326,12 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         strncmp(request, "POST /api HTTP/1.0\r\n", 20) != 0) {
         static const char not_found[] = "{\"error\":\"not found\"}";
         send_response(pcb, "404 Not Found", "application/json", not_found, sizeof(not_found) - 1);
+        return;
+    }
+
+    /* Require a non-simple header to block cross-site HTML form posts. */
+    if (!header_value_equals(request, headers_end, "x-pico-request", "1")) {
+        send_response(pcb, "403 Forbidden", "text/plain", "missing local request header", 28);
         return;
     }
 
