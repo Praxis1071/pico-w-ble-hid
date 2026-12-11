@@ -19,19 +19,16 @@
 
 #define AP_SSID "PicoW-BLE-HID"
 #define AP_PASSWORD "pico-w-setup"
-#define WEB_PASSWORD "1071"
 #define HTTP_BUFFER_SIZE 1536
-#define HTTP_BODY_MAX 300
+#define HTTP_BODY_MAX 600
 #define AP_IP "192.168.4.1"
 
 static dhcp_server_t dhcp_server;
 static struct tcp_pcb *http_listener;
 static bool client_active;
-static char pending_command[96];
+static char pending_command[192];
 static bool command_pending;
 static critical_section_t command_lock;
-static uint8_t auth_failures;
-static uint64_t auth_blocked_until_ms;
 
 static const char page[] =
 "<!doctype html><html lang='tr'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -39,27 +36,23 @@ static const char page[] =
 "*{box-sizing:border-box}body{margin:0;background:#10151d;color:#e8eef7;font:15px system-ui,sans-serif;display:grid;min-height:100vh;place-items:center;padding:20px}"
 "main{width:min(100%,520px);background:#192330;border:1px solid #2b3b4d;border-radius:18px;padding:24px;box-shadow:0 18px 55px #0005}"
 "h1{font-size:22px;margin:0 0 5px}p{color:#9aabc0;margin:5px 0 18px}.status{padding:10px;border-radius:9px;background:#111a25;margin:14px 0}"
-"input,textarea{width:100%;background:#0f1721;color:#fff;border:1px solid #34465a;border-radius:9px;padding:12px;font:inherit;margin:6px 0 12px}"
-"textarea{min-height:90px;resize:vertical}button{background:#2377d4;color:white;border:0;border-radius:9px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer;margin:4px}"
-"button.secondary{background:#304154}.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.hidden{display:none}.hint{font-size:12px;color:#8497ad}"
-"</style><main><h1>Pico W BLE HID</h1><p>Yerel klavye kontrolü</p>"
-"<section id='login'><label>Panel parolası</label><input id='password' type='password' inputmode='numeric' autocomplete='current-password' placeholder='Parola'>"
-"<button onclick='unlock()'>Giriş yap</button><p id='loginMsg' class='hint'>Devam etmek için panel parolasını gir.</p></section>"
-"<section id='panel' class='hidden'><div class='status' id='status'>BLE durumu: kontrol ediliyor…</div>"
-"<label for='text'>Metin (US-ASCII, en fazla 90 karakter)</label><textarea id='text' maxlength='90' placeholder='Gönderilecek metni yaz…'></textarea>"
+"textarea{width:100%;background:#0f1721;color:#fff;border:1px solid #34465a;border-radius:9px;padding:12px;font:inherit;margin:6px 0 12px;min-height:90px;resize:vertical}"
+"button{background:#2377d4;color:white;border:0;border-radius:9px;padding:11px 14px;font:inherit;font-weight:600;cursor:pointer;margin:4px}"
+"button.secondary{background:#304154}.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}.hint{font-size:12px;color:#8497ad}"
+"</style><main><h1>Pico W BLE HID</h1><p>Yerel klavye kontrolü · Türkçe Q</p>"
+"<div class='status' id='status'>BLE durumu: kontrol ediliyor…</div>"
+"<label for='text'>Metin (en fazla 90 karakter)</label><textarea id='text' maxlength='90' placeholder='Gönderilecek metni yaz…'></textarea>"
 "<button onclick='sendText()'>Metni gönder</button><h3>Tuşlar</h3><div class='keys'>"
 "<button class='secondary' onclick='sendKey(&quot;ESC&quot;)'>ESC</button><button class='secondary' onclick='sendKey(&quot;TAB&quot;)'>TAB</button><button class='secondary' onclick='sendKey(&quot;ENTER&quot;)'>ENTER</button>"
 "<button class='secondary' onclick='sendKey(&quot;UP&quot;)'>↑</button><button class='secondary' onclick='sendKey(&quot;CTRL+L&quot;)'>CTRL+L</button><button class='secondary' onclick='sendKey(&quot;BACKSPACE&quot;)'>⌫</button>"
 "<button class='secondary' onclick='sendKey(&quot;LEFT&quot;)'>←</button><button class='secondary' onclick='sendKey(&quot;DOWN&quot;)'>↓</button><button class='secondary' onclick='sendKey(&quot;RIGHT&quot;)'>→</button></div>"
-"<p id='message' class='hint'>Otomatik tuş gönderimi yapılmaz.</p><button class='secondary' onclick='lock()'>Paneli kilitle</button></section></main>"
-"<script>let secret='';const $=id=>document.getElementById(id);"
-"async function request(action,value=''){const body=new URLSearchParams({action,value});return fetch('/api',{method:'POST',headers:{'X-Pico-Auth':secret,'Content-Type':'application/x-www-form-urlencoded'},body});}"
-"async function unlock(){secret=$('password').value;try{const r=await request('status');if(!r.ok)throw Error('Parola yanlış veya panel erişilemiyor');$('login').classList.add('hidden');$('panel').classList.remove('hidden');$('loginMsg').textContent='';refresh();}catch(e){secret='';$('loginMsg').textContent='Erişim reddedildi. Parolayı kontrol et.';}}"
-"function lock(){secret='';$('password').value='';$('panel').classList.add('hidden');$('login').classList.remove('hidden');}"
-"async function sendText(){const v=$('text').value;if(!v||v.length>90||!/^[\x20-\x7e]+$/.test(v)){$('message').textContent='1–90 arası yazdırılabilir ASCII karakteri kullan.';return;}await send('text',v);}"
-"async function sendKey(k){await send('key',k)}async function send(a,v){try{const r=await request(a,v);$('message').textContent=r.ok?'Komut işlenmek üzere kabul edildi.': 'Komut reddedildi.';}catch(e){$('message').textContent='Bağlantı hatası.';}}"
-"async function refresh(){if(!secret)return;try{const r=await request('status');if(!r.ok)throw Error();const s=await r.json();$('status').textContent='BLE HID: '+(s.ready?'Hazır':'Hazır değil');}catch(e){$('status').textContent='BLE durumu alınamadı';}}"
-"setInterval(refresh,3000);</script></html>";
+"<p id='message' class='hint'>Yalnızca açıkça gönderdiğin metin ve tuşlar iletilir.</p></main>"
+"<script>const $=id=>document.getElementById(id);"
+"async function request(action,value=''){const body=new URLSearchParams({action,value});return fetch('/api',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body});}"
+"async function sendText(){const v=$('text').value;if(!v||v.length>90||!/^[\\x20-\\x7eçğıİöşüÇĞIÖŞÜ]+$/u.test(v)){$('message').textContent='Desteklenen ASCII/Türkçe Q karakterlerini kullan (en fazla 90).';return;}await send('text',v);}"
+"async function sendKey(k){await send('key',k)}async function send(a,v){try{const r=await request(a,v);$('message').textContent=r.ok?'Komut işlenmek üzere kabul edildi.':'Komut reddedildi.';}catch(e){$('message').textContent='Bağlantı hatası.';}}"
+"async function refresh(){try{const r=await request('status');if(!r.ok)throw Error();const s=await r.json();$('status').textContent='BLE HID: '+(s.ready?'Hazır':'Hazır değil');}catch(e){$('status').textContent='BLE durumu alınamadı';}}"
+"refresh();setInterval(refresh,3000);</script></html>"
 
 typedef struct {
     struct tcp_pcb *pcb;
@@ -189,8 +182,7 @@ static bool form_value(const char *body, size_t body_len, const char *name,
                     ch = (char)((hi << 4) | lo);
                     i += 2;
                 }
-                if (ch == '\0' || (unsigned char)ch < 0x20 ||
-                    (unsigned char)ch > 0x7e || used + 1 >= cap) return false;
+                if (ch == '\0' || (unsigned char)ch < 0x20 || used + 1 >= cap) return false;
                 out[used++] = ch;
             }
             out[used] = '\0';
@@ -363,22 +355,6 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         return;
     }
 
-    uint64_t now_ms = time_us_64() / 1000;
-    if (now_ms < auth_blocked_until_ms) {
-        send_response(pcb, "429 Too Many Requests", "text/plain", "login temporarily locked", 24);
-        return;
-    }
-    if (!header_value_equals(request, headers_end, "x-pico-auth", WEB_PASSWORD)) {
-        if (++auth_failures >= 5) {
-            auth_failures = 0;
-            auth_blocked_until_ms = now_ms + 900000;
-        }
-        static const char denied[] = "{\"error\":\"unauthorized\"}";
-        send_response(pcb, "401 Unauthorized", "application/json", denied, sizeof(denied) - 1);
-        return;
-    }
-    auth_failures = 0;
-
     size_t content_length = 0;
     if (header_is_present(request, headers_end, "transfer-encoding") ||
         !parse_content_length(request, headers_end, &content_length) ||
@@ -398,7 +374,7 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
     }
 
     const char *body = headers_end + 4;
-    char action[12] = {0}, value[96] = {0}, command[96] = {0};
+    char action[12] = {0}, value[192] = {0}, command[192] = {0};
     if (!form_value(body, content_length, "action", action, sizeof(action))) {
         send_response(pcb, "400 Bad Request", "text/plain", "invalid action", 14);
         return;
@@ -415,7 +391,7 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
     }
     if (strcmp(action, "text") == 0) {
         size_t value_len = strlen(value);
-        if (value_len == 0 || value_len > 90 ||
+        if (value_len == 0 || value_len > 180 ||
             snprintf(command, sizeof(command), "TEXT %s", value) >= (int)sizeof(command)) {
             send_response(pcb, "400 Bad Request", "text/plain", "invalid text", 12);
             return;
@@ -601,7 +577,7 @@ bool web_server_init(void) {
     }
     tcp_accept(http_listener, http_accept);
     cyw43_arch_lwip_end();
-    printf("[Wi-Fi] AP ready: %s | panel: http://%s/\n", AP_SSID, AP_IP);
+    printf("[Wi-Fi] AP ready: %s | WPA2 enabled | panel: http://%s/ (no second password)\n", AP_SSID, AP_IP);
     printf("[HTTP] listening on TCP port 80; request buffer: %u bytes\n",
            (unsigned)(HTTP_BUFFER_SIZE - 1));
     return true;
