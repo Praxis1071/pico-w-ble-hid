@@ -16,6 +16,8 @@ class HostToolContractTests(unittest.TestCase):
         self.assertIn('nargs="*"', TOOL)
         self.assertIn("run_interactive", TOOL)
         self.assertIn("run_one_shot", TOOL)
+        self.assertIn('"[OK] queued "', TOOL)
+        self.assertIn("Pico W did not confirm the command", TOOL)
         self.assertIn("normalize_command", TOOL)
 
     def test_only_sends_documented_commands(self):
