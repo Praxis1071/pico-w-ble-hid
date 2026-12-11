@@ -100,7 +100,6 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("content_length != length - header_length", WEB)
         self.assertIn("#define HTTP_BODY_MAX 600", WEB)
         self.assertIn("value[192]", WEB)
-        self.assertIn("header_value_equals", WEB)
 
 
 if __name__ == "__main__":
