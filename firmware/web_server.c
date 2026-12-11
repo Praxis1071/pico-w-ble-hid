@@ -19,7 +19,7 @@
 #define AP_SSID "PicoW-BLE-HID"
 #define AP_PASSWORD "pico-w-setup"
 #define WEB_PASSWORD "1071"
-#define HTTP_BUFFER_SIZE 640
+#define HTTP_BUFFER_SIZE 1536
 #define HTTP_BODY_MAX 300
 #define AP_IP "192.168.4.1"
 
@@ -290,13 +290,23 @@ static err_t client_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t e
     if (err != ERR_OK) { pbuf_free(p); return err; }
     c->idle_polls = 0;
     tcp_recved(pcb, p->tot_len);
-    if (c->length + p->tot_len >= sizeof(c->request)) {
+    if (p->tot_len > sizeof(c->request) - 1 - c->length) {
+        printf("[HTTP] rejected request exceeding %u bytes\n",
+               (unsigned)(sizeof(c->request) - 1));
         pbuf_free(p);
         send_response(pcb, "413 Payload Too Large", "text/plain", "request too large", 17);
         return ERR_OK;
     }
-    c->length += pbuf_copy_partial(p, c->request + c->length, p->tot_len, 0);
+    u16_t copied = pbuf_copy_partial(p, c->request + c->length, p->tot_len, 0);
     pbuf_free(p);
+    if (copied == 0) return ERR_OK;
+    if (copied > sizeof(c->request) - 1 - c->length) {
+        tcp_abort(pcb);
+        client_active = false;
+        client.pcb = NULL;
+        return ERR_ABRT;
+    }
+    c->length += copied;
     c->request[c->length] = '\0';
     char *headers_end = strstr(c->request, "\r\n\r\n");
     if (!headers_end) return ERR_OK;
@@ -325,6 +335,7 @@ static err_t http_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
     (void)arg;
     if (err != ERR_OK) return err;
     if (client_active) {
+        printf("[HTTP] rejected concurrent client; single-client limit reached\n");
         tcp_abort(pcb);
         return ERR_ABRT;
     }
@@ -335,6 +346,7 @@ static err_t http_accept(void *arg, struct tcp_pcb *pcb, err_t err) {
     tcp_recv(pcb, client_recv);
     tcp_err(pcb, client_error);
     tcp_poll(pcb, client_poll, 4);
+    printf("[HTTP] client connected\n");
     return ERR_OK;
 }
 bool web_server_init(void) {
@@ -349,27 +361,39 @@ bool web_server_init(void) {
      */
     netif_set_addr(&cyw43_state.netif[CYW43_ITF_AP],
                    ip_2_ip4(&gateway), ip_2_ip4(&mask), ip_2_ip4(&gateway));
-    dhcp_server_init(&dhcp_server, &cyw43_state.netif[CYW43_ITF_AP], &gateway, &mask);
+    if (!dhcp_server_init(&dhcp_server, &cyw43_state.netif[CYW43_ITF_AP],
+                          &gateway, &mask)) {
+        printf("[Wi-Fi] DHCP server initialization failed\n");
+        cyw43_arch_lwip_end();
+        return false;
+    }
     http_listener = tcp_new_ip_type(IPADDR_TYPE_V4);
     if (!http_listener) {
+        printf("[HTTP] TCP PCB allocation failed\n");
+        dhcp_server_deinit(&dhcp_server);
         cyw43_arch_lwip_end();
         return false;
     }
     if (tcp_bind(http_listener, &gateway, 80) != ERR_OK) {
+        printf("[HTTP] tcp_bind failed\n");
         tcp_close(http_listener);
         http_listener = NULL;
+        dhcp_server_deinit(&dhcp_server);
         cyw43_arch_lwip_end();
         return false;
     }
     http_listener = tcp_listen_with_backlog(http_listener, 2);
     if (!http_listener) {
+        printf("[HTTP] tcp_listen failed\n");
+        dhcp_server_deinit(&dhcp_server);
         cyw43_arch_lwip_end();
         return false;
     }
     tcp_accept(http_listener, http_accept);
     cyw43_arch_lwip_end();
-    printf("[Wi-Fi] AP: %s | WPA2: %s | panel: http://%s/ | panel password: %s\n",
-           AP_SSID, AP_PASSWORD, AP_IP, WEB_PASSWORD);
+    printf("[Wi-Fi] AP ready: %s | panel: http://%s/\n", AP_SSID, AP_IP);
+    printf("[HTTP] listening on TCP port 80; request buffer: %u bytes\n",
+           (unsigned)(HTTP_BUFFER_SIZE - 1));
     return true;
 }
 bool web_server_take_command(char *out, unsigned int capacity) {
