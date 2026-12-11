@@ -99,6 +99,15 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("return status == ERROR_CODE_SUCCESS", sender)
         self.assertIn("request_hid_send_now", MAIN)
         self.assertIn("record_tx_failure", MAIN)
+        request = MAIN.split("static bool request_hid_send_now", 1)[1].split(
+            "static bool append_strokes", 1
+        )[0]
+        self.assertLess(
+            request.index("tx_state = pending_state"),
+            request.index("hids_device_request_can_send_now_event")
+        )
+        self.assertIn("status == ERROR_CODE_COMMAND_DISALLOWED", request)
+        self.assertIn("keep the pending TX state", request)
         self.assertIn("if (send_keyboard_report(key.modifier, key.keycode))", MAIN)
         self.assertIn("if (send_keyboard_report(0, 0))", MAIN)
         self.assertIn("if (++tx_failures >= 3)", MAIN)
