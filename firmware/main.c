@@ -102,6 +102,8 @@ static char serial_line[SERIAL_LINE_MAX];
 static uint8_t serial_line_length = 0;
 static bool serial_line_overflow = false;
 static bool web_command_waiting_for_drain = false;
+static uint8_t tx_failures = 0;
+static bool tx_failed = false;
 
 static const uint8_t advertising_data[] = {
     0x02, BLUETOOTH_DATA_TYPE_FLAGS, 0x06,
@@ -124,6 +126,24 @@ static void clear_input_queue(void) {
     queue_count = 0;
     tx_state = TX_IDLE;
     hold_ticks = 0;
+}
+
+static void record_tx_failure(void) {
+    if (++tx_failures >= 3) {
+        clear_input_queue();
+        tx_failed = true;
+    }
+}
+
+static bool request_hid_send_now(tx_state_t pending_state, tx_state_t retry_state) {
+    uint8_t status = hids_device_request_can_send_now_event(connection_handle);
+    if (status == ERROR_CODE_SUCCESS) {
+        tx_state = pending_state;
+        return true;
+    }
+    tx_state = retry_state;
+    record_tx_failure();
+    return false;
 }
 
 static bool append_strokes(const key_stroke_t *strokes, size_t count) {
@@ -317,13 +337,17 @@ static void serial_receive_char(int ch) {
     }
 }
 
-static void send_keyboard_report(uint8_t modifier, uint8_t keycode) {
+static bool send_keyboard_report(uint8_t modifier, uint8_t keycode) {
     const uint8_t report[8] = { modifier, 0, keycode, 0, 0, 0, 0, 0 };
+    uint8_t status;
     if (protocol_mode == 0) {
-        hids_device_send_boot_keyboard_input_report(connection_handle, report, sizeof(report));
+        status = hids_device_send_boot_keyboard_input_report(
+            connection_handle, report, sizeof(report));
     } else {
-        hids_device_send_input_report(connection_handle, report, sizeof(report));
+        status = hids_device_send_input_report(
+            connection_handle, report, sizeof(report));
     }
+    return status == ERROR_CODE_SUCCESS;
 }
 
 bool firmware_hid_ready(void) {
@@ -342,6 +366,8 @@ static void service_timer_handler(btstack_timer_source_t *timer) {
     if (web_server_take_command(web_command, sizeof(web_command))) {
         bool accepted = process_serial_command(web_command);
         if (accepted) {
+            tx_failures = 0;
+            tx_failed = false;
             web_command_waiting_for_drain = true;
         } else {
             web_command_waiting_for_drain = false;
@@ -354,12 +380,18 @@ static void service_timer_handler(btstack_timer_source_t *timer) {
     } else if (tx_state == TX_WAIT_RELEASE) {
         if (hold_ticks > 0) hold_ticks--;
         if (hold_ticks == 0) {
-            tx_state = TX_RELEASE_PENDING;
-            hids_device_request_can_send_now_event(connection_handle);
+            request_hid_send_now(TX_RELEASE_PENDING, TX_WAIT_RELEASE);
         }
     } else if (tx_state == TX_IDLE && queue_count > 0) {
-        tx_state = TX_PRESS_PENDING;
-        hids_device_request_can_send_now_event(connection_handle);
+        request_hid_send_now(TX_PRESS_PENDING, TX_IDLE);
+    }
+
+    if (tx_failed) {
+        if (web_command_waiting_for_drain) {
+            web_server_command_complete(false);
+            web_command_waiting_for_drain = false;
+        }
+        tx_failed = false;
     }
 
     if (web_command_waiting_for_drain) {
@@ -428,14 +460,25 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
             }
             if (tx_state == TX_PRESS_PENDING && queue_count > 0) {
                 key_stroke_t key = key_queue[queue_head];
-                send_keyboard_report(key.modifier, key.keycode);
-                tx_state = TX_WAIT_RELEASE;
-                hold_ticks = KEY_HOLD_TICKS;
+                if (send_keyboard_report(key.modifier, key.keycode)) {
+                    tx_failures = 0;
+                    tx_state = TX_WAIT_RELEASE;
+                    hold_ticks = KEY_HOLD_TICKS;
+                } else {
+                    record_tx_failure();
+                    tx_state = TX_IDLE;
+                }
             } else if (tx_state == TX_RELEASE_PENDING && queue_count > 0) {
-                send_keyboard_report(0, 0);
-                queue_head = (uint8_t)((queue_head + 1) % KEY_QUEUE_CAPACITY);
-                queue_count--;
-                tx_state = TX_IDLE;
+                if (send_keyboard_report(0, 0)) {
+                    tx_failures = 0;
+                    queue_head = (uint8_t)((queue_head + 1) % KEY_QUEUE_CAPACITY);
+                    queue_count--;
+                    tx_state = TX_IDLE;
+                } else {
+                    record_tx_failure();
+                    tx_state = TX_WAIT_RELEASE;
+                    hold_ticks = 0;
+                }
             }
             break;
 
