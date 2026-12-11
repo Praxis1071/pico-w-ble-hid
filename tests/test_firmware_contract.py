@@ -54,7 +54,11 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn('AP_SSID "PicoW-BLE-HID"', WEB)
         self.assertIn('AP_PASSWORD "pico-w-setup"', WEB)
         self.assertIn('WEB_PASSWORD "1071"', WEB)
-        self.assertIn("x-pico-auth:", WEB)
+        self.assertIn('header_value_equals(request, headers_end, "x-pico-auth", WEB_PASSWORD)', WEB)
+        self.assertIn("parse_content_length", WEB)
+        self.assertIn("header_is_present", WEB)
+        self.assertIn("supported_key_name", WEB)
+        self.assertIn("critical_section_enter_blocking", WEB)
         self.assertIn("auth_blocked_until_ms", WEB)
         self.assertIn("cyw43_arch_enable_ap_mode", WEB)
         self.assertIn("dhcp_server_init", WEB)
@@ -69,6 +73,23 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("HCI_EVENT_DISCONNECTION_COMPLETE", MAIN)
         self.assertIn("clear_input_queue();", MAIN)
         self.assertIn("start_advertising();", MAIN)
+
+
+    def test_dhcp_lease_lifecycle_is_bounded(self):
+        self.assertIn("OFFER_LEASE_TIME_S", DHCP)
+        self.assertIn("DECLINE_HOLD_TIME_S", DHCP)
+        self.assertIn("existing_discover_lease", DHCP)
+        self.assertIn("DHCPDECLINE", DHCP)
+        self.assertIn("DHCPRELEASE", DHCP)
+        self.assertIn("msg.ciaddr", DHCP)
+        self.assertIn("mac_is_declined", DHCP)
+
+    def test_http_rejects_ambiguous_or_unbounded_requests(self):
+        self.assertIn("parse_content_length", WEB)
+        self.assertIn("HTTP_BODY_MAX", WEB)
+        self.assertIn("transfer-encoding", WEB)
+        self.assertIn("content_length != length - header_length", WEB)
+        self.assertIn("header_value_equals", WEB)
 
 
 if __name__ == "__main__":
