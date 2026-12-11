@@ -248,6 +248,9 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
             return;
         }
 
+        int previous_lease = lease_find_mac(d, msg.chaddr);
+        if (previous_lease >= 0 && previous_lease != yi)
+            lease_clear(&d->lease[previous_lease]);
         memcpy(d->lease[yi].mac, msg.chaddr, MAC_LEN);
         lease_set_expiry(&d->lease[yi], DEFAULT_LEASE_TIME_S);
         memcpy(msg.yiaddr, requested_ip, sizeof(msg.yiaddr));
