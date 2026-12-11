@@ -39,7 +39,7 @@ Kod incelemesinde bulunan sorunlar ve uygulanan düzeltmeler: [Wi-Fi / Web Panel
 - [ ] Panelin durum ve komut API uç noktalarını gerçek cihazda test et.
 - [x] İkinci panel parolasını kaldır; erişimi WPA2 korumalı AP ağıyla sınırla ve cross-site form gönderimlerine karşı özel istek başlığı doğrula.
 
-**Şu anki bulgu:** Önceki firmware ile telefon ağa bağlanabiliyor fakat panel açılmıyordu. Son kod düzeltmeleri henüz Pico W üzerinde denenmediği için yeni durum bilinmiyor.
+**Şu anki bulgu:** Kullanıcı önceki firmware ile paneli açabildi ancak doğru panel parolası erişimi reddediyordu. Yeni parolasız sürüm henüz Pico W üzerinde test edilmedi.
 
 ### 3. Wi-Fi + BLE birlikte çalışma
 
