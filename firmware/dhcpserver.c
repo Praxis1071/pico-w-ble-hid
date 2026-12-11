@@ -31,6 +31,7 @@
 #define PORT_DHCP_CLIENT 68
 #define DEFAULT_LEASE_TIME_S (24 * 60 * 60)
 #define OFFER_LEASE_TIME_S 60
+#define DECLINE_HOLD_TIME_S (10 * 60)
 #define MAC_LEN 6
 
 typedef struct {
@@ -82,6 +83,11 @@ static bool mac_is_zero(const uint8_t *mac) {
     return memcmp(mac, zero, MAC_LEN) == 0;
 }
 
+static bool mac_is_declined(const uint8_t *mac) {
+    static const uint8_t marker[MAC_LEN] = {0xff, 0xff, 0xff, 0xff, 0xff, 0xff};
+    return memcmp(mac, marker, MAC_LEN) == 0;
+}
+
 static void lease_clear(dhcp_server_lease_t *lease) {
     memset(lease, 0, sizeof(*lease));
 }
@@ -100,7 +106,8 @@ static void expire_leases(dhcp_server_t *d, uint32_t now) {
 
 static int lease_find_mac(const dhcp_server_t *d, const uint8_t *mac) {
     for (int i = 0; i < DHCPS_MAX_IP; ++i) {
-        if (memcmp(d->lease[i].mac, mac, MAC_LEN) == 0) return i;
+        if (!mac_is_declined(d->lease[i].mac) &&
+            memcmp(d->lease[i].mac, mac, MAC_LEN) == 0) return i;
     }
     return -1;
 }
@@ -155,7 +162,8 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     u16_t copied = pbuf_copy_partial(p, &msg, packet_len, 0);
     pbuf_free(p);
     if (copied != packet_len || msg.op != 1 || msg.htype != 1 ||
-        msg.hlen != MAC_LEN ||
+        msg.hlen != MAC_LEN || mac_is_zero(msg.chaddr) ||
+        (msg.chaddr[0] & 0x01) != 0 ||
         msg.options[0] != 0x63 || msg.options[1] != 0x82 ||
         msg.options[2] != 0x53 || msg.options[3] != 0x63) {
         printf("[DHCP] ignored malformed packet or invalid client header\n");
@@ -183,16 +191,18 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
 
     if (message_type == DHCPDISCOVER) {
         yi = lease_find_mac(d, msg.chaddr);
-        if (yi < 0) yi = lease_find_free(d);
+        bool existing_lease = yi >= 0;
+        if (!existing_lease) yi = lease_find_free(d);
         if (yi < 0) {
             printf("[DHCP] no free leases\n");
             return;
         }
 
-        /* Reserve the offer briefly so simultaneous clients cannot receive
-         * the same address before either sends DHCPREQUEST. */
-        memcpy(d->lease[yi].mac, msg.chaddr, MAC_LEN);
-        lease_set_expiry(&d->lease[yi], OFFER_LEASE_TIME_S);
+        /* Keep active lease expiry unchanged; reserve only newly offered slots. */
+        if (!existing_lease) {
+            memcpy(d->lease[yi].mac, msg.chaddr, MAC_LEN);
+            lease_set_expiry(&d->lease[yi], OFFER_LEASE_TIME_S);
+        }
         msg.yiaddr[0] = ip4_addr1(ip_2_ip4(&d->ip));
         msg.yiaddr[1] = ip4_addr2(ip_2_ip4(&d->ip));
         msg.yiaddr[2] = ip4_addr3(ip_2_ip4(&d->ip));
@@ -201,7 +211,7 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
         options = msg.options + DHCP_MAGIC_COOKIE_LEN;
         opt_write_u8(&options, DHCP_OPT_MSG_TYPE, DHCPOFFER);
         printf("[DHCP] DISCOVER -> OFFER lease .%u\n", DHCPS_BASE_IP + yi);
-    } else if (type[2] == DHCPREQUEST) {
+    } else if (message_type == DHCPREQUEST) {
         uint8_t *server_id = opt_find(options, options_len, DHCP_OPT_SERVER_ID);
         if (server_id) {
             if (server_id[1] != 4 ||
@@ -244,17 +254,27 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
         options = msg.options + DHCP_MAGIC_COOKIE_LEN;
         opt_write_u8(&options, DHCP_OPT_MSG_TYPE, DHCPACK);
         printf("[DHCP] REQUEST -> ACK lease .%u\n", DHCPS_BASE_IP + yi);
-    } else if (type[2] == DHCPRELEASE || type[2] == DHCPDECLINE) {
+    } else if (message_type == DHCPRELEASE || message_type == DHCPDECLINE) {
         uint8_t *requested = opt_find(options, options_len, DHCP_OPT_REQUESTED_IP);
-        const uint8_t *address = requested && requested[1] == 4
-                                     ? requested + 2 : msg.ciaddr;
+        const uint8_t *address = msg.ciaddr;
+        if (message_type == DHCPDECLINE) {
+            if (!requested || requested[1] != 4) return;
+            address = requested + 2;
+        }
         if (memcmp(address, "\0\0\0\0", 4) == 0 ||
+            memcmp(address, server_addr, 3) != 0 ||
             address[3] < DHCPS_BASE_IP ||
             address[3] >= DHCPS_BASE_IP + DHCPS_MAX_IP) return;
         yi = (int)address[3] - DHCPS_BASE_IP;
         if (memcmp(d->lease[yi].mac, msg.chaddr, MAC_LEN) == 0) {
-            lease_clear(&d->lease[yi]);
-            printf("[DHCP] released lease .%u\n", DHCPS_BASE_IP + yi);
+            if (message_type == DHCPDECLINE) {
+                memset(d->lease[yi].mac, 0xff, MAC_LEN);
+                lease_set_expiry(&d->lease[yi], DECLINE_HOLD_TIME_S);
+                printf("[DHCP] declined lease .%u quarantined\n", DHCPS_BASE_IP + yi);
+            } else {
+                lease_clear(&d->lease[yi]);
+                printf("[DHCP] released lease .%u\n", DHCPS_BASE_IP + yi);
+            }
         }
         return;
     } else {
@@ -268,7 +288,9 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     opt_write_n(&options, DHCP_OPT_ROUTER, 4, &server);
     opt_write_n(&options, DHCP_OPT_DNS, 4, &server);
     opt_write_u32(&options, DHCP_OPT_IP_LEASE_TIME,
-                  message_type == DHCPDISCOVER ? OFFER_LEASE_TIME_S : DEFAULT_LEASE_TIME_S);
+                  message_type == DHCPDISCOVER && lease_find_mac(d, msg.chaddr) >= 0
+                      ? DEFAULT_LEASE_TIME_S
+                      : (message_type == DHCPDISCOVER ? OFFER_LEASE_TIME_S : DEFAULT_LEASE_TIME_S));
     *options++ = DHCP_OPT_END;
 
     dhcp_send(d, &msg, (size_t)(options - (uint8_t *)&msg));
