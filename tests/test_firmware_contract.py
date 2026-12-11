@@ -102,6 +102,7 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("if (send_keyboard_report(key.modifier, key.keycode))", MAIN)
         self.assertIn("if (send_keyboard_report(0, 0))", MAIN)
         self.assertIn("if (++tx_failures >= 3)", MAIN)
+        self.assertIn("if (!tx_failed)", MAIN)
         self.assertIn("web_server_command_complete(false)", MAIN)
 
     def test_web_panel_serializes_all_http_requests(self):
