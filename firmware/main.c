@@ -182,7 +182,7 @@ static bool map_ascii(char ch, key_stroke_t *out) {
         case '[': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x25; return true;
         case 92: out->modifier = MOD_RIGHT_ALT; out->keycode = 0x2d; return true;
         case ']': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x26; return true;
-        case 96: out->modifier = MOD_RIGHT_ALT; out->keycode = 0x31; return true;
+        case 0x60: out->modifier = MOD_RIGHT_ALT; out->keycode = 0x31; return true;
         case '{': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x24; return true;
         case '|': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x2e; return true;
         case '}': out->modifier = MOD_RIGHT_ALT; out->keycode = 0x27; return true;
