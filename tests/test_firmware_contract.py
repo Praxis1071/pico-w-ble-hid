@@ -92,6 +92,17 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("s.id===accepted.id&&s.done", WEB)
         self.assertIn("Komut BLE HID kuyruğuna eklendi.", WEB)
 
+    def test_web_panel_serializes_all_http_requests(self):
+        page = WEB.split("static const char page[]", 1)[1].split(
+            "typedef struct", 1
+        )[0]
+        self.assertIn("let requestQueue=Promise.resolve()", page)
+        self.assertIn("function serializedFetch(url,options)", page)
+        self.assertIn("return serializedFetch('/api'", page)
+        self.assertIn("serializedFetch('/status'", page)
+        self.assertNotIn("return fetch('/api'", page)
+        self.assertNotIn("await fetch('/status'", page)
+
     def test_web_panel_accepts_the_same_turkish_q_alphabet(self):
         page = WEB.split("static const char page[]", 1)[1].split(
             "typedef struct", 1
