@@ -217,9 +217,10 @@ static bool header_value_equals(const char *request, const char *headers_end,
             if (found) return false;
             found = true;
             const char *value = colon + 1;
-            while (value < line_end && (*value == ' ' || *value == '\t')) value++;
-            while (line_end > value && (line_end[-1] == ' ' || line_end[-1] == '\t')) line_end--;
-            if ((size_t)(line_end - value) != expected_len ||
+            const char *value_end = line_end;
+            while (value < value_end && (*value == ' ' || *value == '\t')) value++;
+            while (value_end > value && (value_end[-1] == ' ' || value_end[-1] == '\t')) value_end--;
+            if ((size_t)(value_end - value) != expected_len ||
                 memcmp(value, expected, expected_len) != 0) return false;
         }
         line = line_end + 2;
