@@ -202,6 +202,32 @@ static bool header_name_equal(const char *start, size_t length, const char *name
     return true;
 }
 
+static bool header_value_equals(const char *request, const char *headers_end,
+                                const char *name, const char *expected) {
+    const char *line = strstr(request, "\r\n");
+    bool found = false;
+    if (!line) return false;
+    line += 2;
+    size_t expected_len = strlen(expected);
+    while (line < headers_end) {
+        const char *line_end = strstr(line, "\r\n");
+        if (!line_end || line_end > headers_end) return false;
+        const char *colon = memchr(line, ':', (size_t)(line_end - line));
+        if (colon && header_name_equal(line, (size_t)(colon - line), name)) {
+            if (found) return false;
+            found = true;
+            const char *value = colon + 1;
+            const char *value_end = line_end;
+            while (value < value_end && (*value == ' ' || *value == '\t')) value++;
+            while (value_end > value && (value_end[-1] == ' ' || value_end[-1] == '\t')) value_end--;
+            if ((size_t)(value_end - value) != expected_len ||
+                memcmp(value, expected, expected_len) != 0) return false;
+        }
+        line = line_end + 2;
+    }
+    return found;
+}
+
 static bool ascii_equal_ci(const char *left, const char *right, size_t length) {
     for (size_t i = 0; i < length; ++i) {
         if (tolower((unsigned char)left[i]) != tolower((unsigned char)right[i]))
