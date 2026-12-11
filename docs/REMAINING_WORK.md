@@ -35,10 +35,11 @@ Kod incelemesinde bulunan sorunlar ve uygulanan düzeltmeler: [Wi-Fi / Web Panel
 - [x] Transfer-Encoding ve yinelenen/çelişkili başlıkları reddet; URLSearchParams tarafından gönderilen UTF-8 charset biçimini kabul et.
 - [x] Web komutlarını izin listesiyle doğrula ve USB/Web ortak komut kuyruğunu kritik bölümle koru.
 - [x] HTTP yanıtları için lwIP bellek havuzunu artır; TCP başlatma hatalarında PCB kaynaklarını temizle.
+- [x] TCP listener backlog özelliğini etkinleştir ve her kabul edilen bağlantıda backlog sayacını güncelle.
 - [ ] Panelin durum ve komut API uç noktalarını gerçek cihazda test et.
 - [ ] Hatalı panel parolasının reddedildiğini doğrula.
 
-**Şu anki bulgu:** Telefon ağa bağlanabiliyor fakat web paneli açılmıyor. DHCP ve HTTP/TCP katmanlarından hangisinin sorun çıkardığı henüz bilinmiyor.
+**Şu anki bulgu:** Önceki firmware ile telefon ağa bağlanabiliyor fakat panel açılmıyordu. Son kod düzeltmeleri henüz Pico W üzerinde denenmediği için yeni durum bilinmiyor.
 
 ### 3. Wi-Fi + BLE birlikte çalışma
 
