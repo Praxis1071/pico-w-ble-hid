@@ -228,6 +228,52 @@ static bool header_value_equals(const char *request, const char *headers_end,
     return found;
 }
 
+static bool ascii_equal_ci(const char *left, const char *right, size_t length) {
+    for (size_t i = 0; i < length; ++i) {
+        if (tolower((unsigned char)left[i]) != tolower((unsigned char)right[i]))
+            return false;
+    }
+    return true;
+}
+
+static bool header_is_form_encoded(const char *request, const char *headers_end) {
+    const char *line = strstr(request, "\r\n");
+    bool found = false;
+    static const char media_type[] = "application/x-www-form-urlencoded";
+    if (!line) return false;
+    line += 2;
+    while (line < headers_end) {
+        const char *line_end = strstr(line, "\r\n");
+        if (!line_end || line_end > headers_end) return false;
+        const char *colon = memchr(line, ':', (size_t)(line_end - line));
+        if (colon && header_name_equal(line, (size_t)(colon - line), "content-type")) {
+            if (found) return false;
+            found = true;
+            const char *value = colon + 1;
+            const char *value_end = line_end;
+            while (value < value_end && (*value == ' ' || *value == '\\t')) value++;
+            while (value_end > value && (value_end[-1] == ' ' || value_end[-1] == '\\t')) value_end--;
+            if ((size_t)(value_end - value) < sizeof(media_type) - 1 ||
+                !ascii_equal_ci(value, media_type, sizeof(media_type) - 1)) return false;
+            value += sizeof(media_type) - 1;
+            while (value < value_end && (*value == ' ' || *value == '\\t')) value++;
+            if (value == value_end) continue;
+            if (*value++ != ';') return false;
+            while (value < value_end && (*value == ' ' || *value == '\\t')) value++;
+            if ((size_t)(value_end - value) < 7 ||
+                !ascii_equal_ci(value, "charset", 7)) return false;
+            value += 7;
+            while (value < value_end && (*value == ' ' || *value == '\\t')) value++;
+            if (value == value_end || *value++ != '=') return false;
+            while (value < value_end && (*value == ' ' || *value == '\\t')) value++;
+            if ((size_t)(value_end - value) != 5 ||
+                !ascii_equal_ci(value, "utf-8", 5)) return false;
+        }
+        line = line_end + 2;
+    }
+    return found;
+}
+
 static bool header_is_present(const char *request, const char *headers_end,
                               const char *name) {
     const char *line = strstr(request, "\r\n");
@@ -331,8 +377,7 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         send_response(pcb, "400 Bad Request", "text/plain", "invalid content length", 22);
         return;
     }
-    if (!header_value_equals(request, headers_end, "content-type",
-                             "application/x-www-form-urlencoded")) {
+    if (!header_is_form_encoded(request, headers_end)) {
         send_response(pcb, "415 Unsupported Media Type", "text/plain", "unsupported content type", 24);
         return;
     }
