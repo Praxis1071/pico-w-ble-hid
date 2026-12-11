@@ -92,6 +92,18 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("s.id===accepted.id&&s.done", WEB)
         self.assertIn("Komut BLE HID kuyruğuna eklendi.", WEB)
 
+    def test_hid_reports_are_checked_and_retried_before_queue_drain(self):
+        sender = MAIN.split("static bool send_keyboard_report", 1)[1].split(
+            "bool firmware_hid_ready", 1
+        )[0]
+        self.assertIn("return status == ERROR_CODE_SUCCESS", sender)
+        self.assertIn("request_hid_send_now", MAIN)
+        self.assertIn("record_tx_failure", MAIN)
+        self.assertIn("if (send_keyboard_report(key.modifier, key.keycode))", MAIN)
+        self.assertIn("if (send_keyboard_report(0, 0))", MAIN)
+        self.assertIn("if (++tx_failures >= 3)", MAIN)
+        self.assertIn("web_server_command_complete(false)", MAIN)
+
     def test_web_panel_serializes_all_http_requests(self):
         page = WEB.split("static const char page[]", 1)[1].split(
             "typedef struct", 1
