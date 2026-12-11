@@ -82,7 +82,10 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("ch == 'I' ? 0x0c", ascii_mapper)
 
     def test_web_command_result_is_reported_after_firmware_processing(self):
-        self.assertIn("web_server_command_complete(accepted)", MAIN)
+        self.assertIn("web_command_waiting_for_drain = true", MAIN)
+        self.assertIn("queue_count == 0 && tx_state == TX_IDLE", MAIN)
+        self.assertIn("web_server_command_complete(true)", MAIN)
+        self.assertIn("web_server_command_complete(false)", MAIN)
         self.assertIn("command_processing", WEB)
         self.assertIn("command_done", WEB)
         self.assertIn('"id":%lu', WEB)
