@@ -19,6 +19,7 @@ typedef struct {
     ip_addr_t nm;
     dhcp_server_lease_t lease[DHCPS_MAX_IP];
     struct udp_pcb *udp;
+    struct netif *nif;
 } dhcp_server_t;
 
 bool dhcp_server_init(dhcp_server_t *server, struct netif *netif,
