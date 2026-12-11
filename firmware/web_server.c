@@ -190,6 +190,7 @@ static const char *find_header_ci(const char *haystack, const char *needle) {
 }
 static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int length) {
     (void)length;
+    printf("[HTTP] request: %.32s\n", request);
     if (strncmp(request, "GET / HTTP/", 11) == 0) {
         send_response(pcb, "200 OK", "text/html; charset=utf-8", page, sizeof(page) - 1);
         return;
@@ -282,7 +283,17 @@ static err_t client_poll(void *arg, struct tcp_pcb *pcb) {
 static err_t client_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t err) {
     http_client_t *c = arg;
     if (!p) {
-        tcp_close(pcb);
+        tcp_arg(pcb, NULL);
+        tcp_recv(pcb, NULL);
+        tcp_sent(pcb, NULL);
+        tcp_poll(pcb, NULL, 0);
+        tcp_err(pcb, NULL);
+        if (tcp_close(pcb) != ERR_OK) {
+            tcp_abort(pcb);
+            client_active = false;
+            client.pcb = NULL;
+            return ERR_ABRT;
+        }
         client_active = false;
         client.pcb = NULL;
         return ERR_OK;
