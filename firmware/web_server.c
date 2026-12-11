@@ -77,6 +77,8 @@ typedef struct {
 static http_client_t client;
 
 static void flush_response(struct tcp_pcb *pcb);
+static err_t client_poll(void *arg, struct tcp_pcb *pcb);
+static void client_error(void *arg, err_t err);
 static err_t client_sent(void *arg, struct tcp_pcb *pcb, u16_t sent) {
     (void)arg;
     (void)sent;
