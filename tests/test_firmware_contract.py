@@ -1,5 +1,6 @@
 from pathlib import Path
 import unittest
+import re
 
 ROOT = Path(__file__).resolve().parents[1]
 MAIN = (ROOT / "firmware" / "main.c").read_text()
@@ -46,6 +47,46 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("MOD_RIGHT_ALT", MAIN)
         self.assertIn("case 0x60", MAIN)
         self.assertIn("#define SERIAL_LINE_MAX 192", MAIN)
+
+    def test_turkish_q_characters_use_expected_hid_usages(self):
+        mapper = MAIN.split("static bool map_utf8_character", 1)[1].split(
+            "static bool map_named_key", 1
+        )[0]
+        expected = {
+            "00e7": ("0x37", ""),
+            "00c7": ("0x37", "MOD_LEFT_SHIFT"),
+            "011f": ("0x2f", ""),
+            "011e": ("0x2f", "MOD_LEFT_SHIFT"),
+            "0131": ("0x0c", ""),
+            "0130": ("0x34", "MOD_LEFT_SHIFT"),
+            "00f6": ("0x36", ""),
+            "00d6": ("0x36", "MOD_LEFT_SHIFT"),
+            "015f": ("0x33", ""),
+            "015e": ("0x33", "MOD_LEFT_SHIFT"),
+            "00fc": ("0x30", ""),
+            "00dc": ("0x30", "MOD_LEFT_SHIFT"),
+        }
+        for codepoint, (usage, modifier) in expected.items():
+            with self.subTest(codepoint=codepoint):
+                pattern = (
+                    rf"case 0x{codepoint}: out->"
+                    + (rf"modifier = {modifier}; out->" if modifier else "")
+                    + rf"keycode = {usage}; return true;"
+                )
+                self.assertRegex(mapper, pattern)
+
+        ascii_mapper = MAIN.split("static bool map_ascii", 1)[1].split(
+            "static bool map_utf8_character", 1
+        )[0]
+        self.assertIn("ch == 'i' ? 0x34", ascii_mapper)
+        self.assertIn("ch == 'I' ? 0x0c", ascii_mapper)
+
+    def test_web_panel_accepts_the_same_turkish_q_alphabet(self):
+        page = WEB.split("static const char page[]", 1)[1].split(
+            "typedef struct", 1
+        )[0]
+        self.assertIn("çğıİöşüÇĞIÖŞÜ", page)
+        self.assertNotIn("WEB_PASSWORD", WEB)
 
     def test_no_automatic_keystrokes_or_shell_execution(self):
         self.assertNotIn("example.com", MAIN)
