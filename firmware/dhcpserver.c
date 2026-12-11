@@ -170,11 +170,18 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
         return;
     }
 
+    uint8_t message_type = type[2];
+    uint8_t server_addr[4] = {
+        ip4_addr1(ip_2_ip4(&d->ip)),
+        ip4_addr2(ip_2_ip4(&d->ip)),
+        ip4_addr3(ip_2_ip4(&d->ip)),
+        ip4_addr4(ip_2_ip4(&d->ip))
+    };
     uint32_t now = cyw43_hal_ticks_ms();
     expire_leases(d, now);
     int yi = -1;
 
-    if (type[2] == DHCPDISCOVER) {
+    if (message_type == DHCPDISCOVER) {
         yi = lease_find_mac(d, msg.chaddr);
         if (yi < 0) yi = lease_find_free(d);
         if (yi < 0) {
@@ -198,7 +205,7 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
         uint8_t *server_id = opt_find(options, options_len, DHCP_OPT_SERVER_ID);
         if (server_id) {
             if (server_id[1] != 4 ||
-                memcmp(server_id + 2, &ip_2_ip4(&d->ip)->addr, 4) != 0) {
+                memcmp(server_id + 2, server_addr, 4) != 0) {
                 /* Another DHCP server was selected; remain silent. */
                 return;
             }
@@ -216,7 +223,7 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
             return;
         }
 
-        if (memcmp(requested_ip, &ip_2_ip4(&d->ip)->addr, 3) != 0 ||
+        if (memcmp(requested_ip, server_addr, 3) != 0 ||
             requested_ip[3] < DHCPS_BASE_IP ||
             requested_ip[3] >= DHCPS_BASE_IP + DHCPS_MAX_IP) {
             printf("[DHCP] REQUEST contains an out-of-pool address\n");
@@ -261,7 +268,7 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     opt_write_n(&options, DHCP_OPT_ROUTER, 4, &server);
     opt_write_n(&options, DHCP_OPT_DNS, 4, &server);
     opt_write_u32(&options, DHCP_OPT_IP_LEASE_TIME,
-                  type[2] == DHCPDISCOVER ? OFFER_LEASE_TIME_S : DEFAULT_LEASE_TIME_S);
+                  message_type == DHCPDISCOVER ? OFFER_LEASE_TIME_S : DEFAULT_LEASE_TIME_S);
     *options++ = DHCP_OPT_END;
 
     dhcp_send(d, &msg, (size_t)(options - (uint8_t *)&msg));
