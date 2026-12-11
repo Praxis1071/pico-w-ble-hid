@@ -21,6 +21,7 @@ Kod incelemesinde bulunan sorunlar ve uygulanan düzeltmeler: [Wi-Fi / Web Panel
 - [ ] Telefonun Pico W AP ağına bağlandığında beklenen DHCP adresini aldığını doğrula.
 - [x] DHCP sunucusunda UDP PCB oluşturma/bind ve yanıt gönderme hatalarını görünür hale getir.
 - [x] DHCP başlatma başarısızlığını ana firmware'e raporla.
+- [x] DHCP tekliflerini kısa süreli ayır; REQUEST yenilemelerini `ciaddr` ile de işle ve RELEASE/DECLINE paketlerini karşıla.
 - [ ] Telefon IP ve gateway bilgileriyle gerçek cihaz testini tamamla.
 
 **Şu anki bulgu:** Telefon Wi-Fi erişim noktasına bağlanabiliyor. DHCP ile IP alıp almadığı henüz doğrulanmadı.
