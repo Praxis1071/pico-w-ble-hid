@@ -43,7 +43,7 @@ Raspberry Pi Pico örnekleriyle ilgili bir upstream issue, `LWIP_DHCP=0` yapıla
 
 Önceki HTTP katmanı istek başlıklarını genel metin aramasıyla buluyor, `Content-Length` değerini `atoi()` ile yorumluyor ve form gövdesini uzunluk sınırı olmadan tarıyordu. Ayrıca `URLSearchParams` kullanan tarayıcıların gönderebildiği `charset=UTF-8` parametresi tam içerik türü eşleşmesiyle reddedilebilirdi. Web ve USB girişleri ortak komut kuyruğuna yazarken açık bir kilit de yoktu.
 
-**Düzeltme:** Başlık adları satır sınırlarında ve büyük/küçük harften bağımsız ayrıştırılıyor; yinelenen kimlik doğrulama/Content-Length/Content-Type başlıkları reddediliyor. Content-Length yalnızca rakamlardan okunuyor, Transfer-Encoding reddediliyor, gövde uzunluğu tam eşleşmeli ve form kod çözümü gövde sınırları içinde yapılıyor. `application/x-www-form-urlencoded` için isteğe bağlı UTF-8 charset destekleniyor. Tuş isimleri izin listesiyle kontrol ediliyor; ortak komut posta kutusu kritik bölümle korunuyor. TCP gönderim belleği artırıldı, başarısız TCP kurulumlarında PCB temizliği yapılıyor. Listener backlog etkinleştirildi ve kabul edilen her bağlantıda backlog sayacı güncelleniyor.
+**Düzeltme:** Başlık adları satır sınırlarında ve büyük/küçük harften bağımsız ayrıştırılıyor; yinelenen Content-Length/Content-Type başlıkları reddediliyor. Panel parolası kaldırıldı; POST API yalnızca yerel panelin gönderdiği özel `X-Pico-Request` başlığını kabul eder. Content-Length yalnızca rakamlardan okunuyor, Transfer-Encoding reddediliyor, gövde uzunluğu tam eşleşmeli ve form kod çözümü gövde sınırları içinde yapılıyor. `application/x-www-form-urlencoded` için isteğe bağlı UTF-8 charset destekleniyor. Tuş isimleri izin listesiyle kontrol ediliyor; ortak komut posta kutusu kritik bölümle korunuyor. TCP gönderim belleği artırıldı, başarısız TCP kurulumlarında PCB temizliği yapılıyor. Listener backlog etkinleştirildi ve kabul edilen her bağlantıda backlog sayacı güncelleniyor.
 
 ### 7. DHCP kiralama yaşam döngüsü
 
@@ -55,7 +55,7 @@ Raspberry Pi Pico örnekleriyle ilgili bir upstream issue, `LWIP_DHCP=0` yapıla
 
 - Telefonun AP'den `192.168.4.16–192.168.4.23` aralığında IP alması ve gateway olarak `192.168.4.1` göstermesi.
 - `http://192.168.4.1/` sayfasının telefondan açılması.
-- Panel parola doğrulaması, durum API'si ve kullanıcı tarafından tetiklenen HID komutları.
+- İkinci parola istemeyen yerel panel, durum API'si ve kullanıcı tarafından tetiklenen HID komutları. WPA2 parolası ağa erişimi korur; ağa bağlanan istemciler panel komutlarına erişebilir.
 - Wi-Fi AP ve BLE HID'in eşzamanlı ve uzun süreli çalışması.
 
 DHCP adresi alınmıyorsa DHCP logları; adres ve gateway doğruysa HTTP accept/request logları izlenmelidir. CI derlemesi gerçek radyo, DHCP istemcisi veya mobil tarayıcı davranışını doğrulamaz.
