@@ -116,7 +116,13 @@ static void flush_response(struct tcp_pcb *pcb) {
             client_active = false;
             client.pcb = NULL;
         } else {
+            /* tcp_close can fail with ERR_MEM while queued data is pending.
+             * Restore lifecycle callbacks so ACKs, errors or timeout can retry
+             * the close and release the single-client slot. */
+            tcp_arg(pcb, &client);
             tcp_sent(pcb, client_sent);
+            tcp_poll(pcb, client_poll, 4);
+            tcp_err(pcb, client_error);
         }
     }
 }
