@@ -22,7 +22,24 @@ USB üzerinden klavye emülasyonu yapılmaz. USB aracı ve Wi-Fi paneli aynı ko
 - Gizli otomasyon, otomatik makro veya hedefte komut çalıştırma özelliği bulunmaz.
 - BLE bağlantısı şifreli değilse veya HID rapor kanalı hazır değilse tuş gönderilmez.
 
-> **Geliştirme durumu:** USB Serial komutları, Python USB aracı ve hafif Wi-Fi web paneli firmware'e eklendi. BLE + Wi-Fi birlikte çalışma gerçek Pico W üzerinde ayrıca doğrulanmalıdır.
+## Mevcut durum
+
+### Çalışıyor ve donanımda doğrulandı
+
+- BLE HID eşleştirmesi ve şifreli bağlantı.
+- USB CDC seri bağlantısı ve `picousb.py` ile komut gönderimi.
+- `STATUS`, `KEY` ve `TEXT` komutları.
+- USB üzerinden gönderilen metnin hedef bilgisayarda yazılması.
+- Kullanıcı açıkça komut vermedikçe otomatik tuş gönderilmemesi.
+
+### Henüz çalışmıyor veya doğrulanmadı
+
+- Telefon Pico W'nin `PicoW-BLE-HID` Wi-Fi ağına bağlanabiliyor; ancak web paneli şu anda açılmıyor.
+- DHCP adres dağıtımı ve HTTP sunucusunun istemciden erişilebilirliği henüz doğrulanmadı.
+- Wi-Fi ve BLE'nin aynı anda kararlı çalışması gerçek donanımda test edilmedi.
+- Türkçe karakterler ve uluslararası klavye düzenleri desteklenmiyor; metin girişi yazdırılabilir US-ASCII ile sınırlı.
+
+GitHub Actions firmware derlemesi başarılıdır. CI başarısı, Wi-Fi panelinin veya Wi-Fi/BLE eşzamanlılığının donanımda çalıştığını kanıtlamaz. Kalan işler [takip belgesinde](docs/REMAINING_WORK.md) ve [GitHub Issues](https://github.com/Praxis1071/pico-w-ble-hid/issues) bölümünde izlenir.
 
 ## Gerekenler
 
@@ -99,18 +116,11 @@ Linux seri port izni reddedilirse CachyOS/Arch üzerinde kullanıcıyı `uucp` g
 
 ```bash
 sudo usermod -aG uucp $USER
-```
-
-**Önemli:** `usermod` komutu gruba üyeliği kaydeder ancak açık terminale hemen uygulamaz; bu yüzden komutu çalıştırdıktan sonra `python picousb.py` hâlâ izin hatası verebilir.
-
-Hemen etkinleştirmek için:
-
-```bash
 newgrp uucp
 python picousb.py
 ```
 
-`newgrp uucp` yeni bir kabuk açar. `python picousb.py` komutunu mutlaka bu yeni kabuğun içinde çalıştır. Kalıcı olarak tüm yeni oturumlarda geçerli olması için masaüstü oturumundan tamamen çıkış yapıp tekrar giriş yapabilirsin.
+`newgrp uucp` yeni bir kabuk açar. `python picousb.py` komutunu bu yeni kabuğun içinde çalıştır. Kalıcı olarak tüm yeni oturumlarda geçerli olması için masaüstü oturumundan tamamen çıkış yapıp tekrar giriş yapabilirsin.
 
 İzinleri kontrol etmek için:
 
@@ -119,7 +129,7 @@ stat -c '%A %U:%G %n' /dev/ttyACM0
 id -nG
 ```
 
-Beklenen cihaz sahibi/grubu `root:uucp`, kullanıcı grupları arasında da `uucp` olmalıdır. Hâlâ erişim reddedilirse Pico W'nin seri portunu kullanan başka bir programı kapatıp bu iki çıktıyı kontrol et. `picousb.py` aracını `sudo` ile çalıştırmak yerine kullanıcı/grup izinlerini düzelt.
+Beklenen cihaz sahibi/grubu `root:uucp`, kullanıcı grupları arasında da `uucp` olmalıdır. `picousb.py` aracını `sudo` ile çalıştırmak yerine kullanıcı/grup izinlerini düzelt.
 
 ## 4. BLE eşleştirmesi
 
@@ -138,9 +148,7 @@ Firmware başladıktan sonra telefonunu veya bilgisayarını şu ağa bağla:
 - **Panel adresi:** `http://192.168.4.1/`
 - **Panel parolası:** `1071`
 
-Wi-Fi parolası ile panel parolası farklıdır. Panel parolası her API isteğinde doğrulanır. Web paneli harici kütüphane veya internet bağlantısı gerektirmez; metin ve temel tuşlar yalnızca açık kullanıcı eylemiyle gönderilir.
-
-Bu varsayılan parolalar herkese açık kaynakta yer alır; gizli veya üretim güvenliği sağlayan bilgiler değildir. Kendi kullanımında `firmware/web_server.c` içindeki `AP_PASSWORD` ve `WEB_PASSWORD` sabitlerini değiştir.
+**Not:** Wi-Fi erişim noktası görünür ve istemci bağlanabilir; ancak web panelinin açılması şu an bilinen bir sorundur, henüz çalışır kabul edilmemelidir. Varsayılan parolalar herkese açık kaynakta yer alır. Kendi kullanımında `firmware/web_server.c` içindeki `AP_PASSWORD` ve `WEB_PASSWORD` sabitlerini değiştir.
 
 ## Sorun giderme
 
@@ -148,11 +156,8 @@ Bu varsayılan parolalar herkese açık kaynakta yer alır; gizli veya üretim g
 - **Derleme başarısız:** Terminaldeki hata çıktısını destek isterken paylaş.
 - **Bluetooth listesinde görünmüyor:** Pico W'nin yükleme sonrası yeniden başladığını kontrol et.
 - **`picousb.py` pyserial bulamıyor:** CachyOS/Arch'ta `sudo pacman -S python-pyserial` çalıştır.
-- **Seri port açılamıyor:** CachyOS/Arch için `sudo usermod -aG uucp $USER` ardından mevcut terminalde `newgrp uucp` çalıştır; yeni kabukta `python picousb.py` komutunu ver. Ayrıntılar USB aracı bölümünde.
-
-## Test durumu
-
-Donanım testleri ve geliştirme hedefleri: [Donanım testleri](docs/TESTING.md) ve [mimari/yol haritası](docs/ARCHITECTURE.md). Wi-Fi ve BLE eşzamanlı çalışma, USB CDC komutları ve gerçek donanım doğrulaması tamamlanmadan hazır kabul edilmez.
+- **Seri port açılamıyor:** CachyOS/Arch için kullanıcıyı `uucp` grubuna ekle ve yeni kabukta aracı çalıştır.
+- **Wi-Fi paneli açılmıyor:** İstemcinin aldığı IP adresini ve ağ geçidini not et; test ayrıntıları için [donanım testleri](docs/TESTING.md) belgesine bak.
 
 ## Güvenli kullanım
 
@@ -165,6 +170,6 @@ Yalnızca kendi cihazlarında veya açıkça yetkilendirildiğin sistemlerde kul
 - `picousb.py` — bilgisayarda çalışan USB CDC terminali ve tek komut aracı.
 - `tests/` — kaynak sözleşme testleri.
 - `.github/workflows/` — otomatik derleme kontrolü.
-- `docs/` — mimari ve donanım test belgeleri.
+- `docs/` — mimari, donanım testleri ve kalan işler.
 
 Lisans: GPL-3.0.
