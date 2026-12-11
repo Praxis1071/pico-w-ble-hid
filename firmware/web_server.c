@@ -52,7 +52,7 @@ static const char page[] =
 "async function sendText(){const v=$('text').value;if(!v||v.length>90||!/^[\\x20-\\x7eçğıİöşüÇĞIÖŞÜ]+$/u.test(v)){$('message').textContent='Desteklenen ASCII/Türkçe Q karakterlerini kullan (en fazla 90).';return;}await send('text',v);}"
 "async function sendKey(k){await send('key',k)}async function send(a,v){try{const r=await request(a,v);$('message').textContent=r.ok?'Komut işlenmek üzere kabul edildi.':'Komut reddedildi.';}catch(e){$('message').textContent='Bağlantı hatası.';}}"
 "async function refresh(){try{const r=await request('status');if(!r.ok)throw Error();const s=await r.json();$('status').textContent='BLE HID: '+(s.ready?'Hazır':'Hazır değil');}catch(e){$('status').textContent='BLE durumu alınamadı';}}"
-"refresh();setInterval(refresh,3000);</script></html>"
+"refresh();setInterval(refresh,3000);</script></html>";
 
 typedef struct {
     struct tcp_pcb *pcb;
