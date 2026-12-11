@@ -113,15 +113,15 @@ QUIT
 
 Tırnaklar metin sınırlarını belirtmek için isteğe bağlıdır. `TEXT` şu an 1–90 yazdırılabilir US-ASCII karakterini kabul eder. Türkçe karakterler ve uluslararası klavye düzenleri henüz desteklenmez; araç desteklenmeyen karakteri açıkça bildirir. Araç USB CDC kullanır; USB HID oluşturmaz ve bağlantı kurulduğunda otomatik tuş göndermez.
 
-Linux seri port izni reddedilirse CachyOS/Arch üzerinde kullanıcıyı `uucp` grubuna ekle:
+Linux seri port izni reddedilirse CachyOS/Arch üzerinde komutları **bu sırayla** çalıştır:
 
 ```bash
-sudo usermod -aG uucp $USER
+sudo usermod -aG uucp "$USER"
 newgrp uucp
-python picousb.py
+python3 picousb.py
 ```
 
-`newgrp uucp` yeni bir kabuk açar. `python picousb.py` komutunu bu yeni kabuğun içinde çalıştır. Kalıcı olarak tüm yeni oturumlarda geçerli olması için masaüstü oturumundan tamamen çıkış yapıp tekrar giriş yapabilirsin.
+Önemli: Önce `usermod`, hemen ardından `newgrp uucp` çalıştırılmalı. `newgrp uucp` yeni bir kabuk açarak grup üyeliğini o terminalde etkinleştirir; aracı bu yeni kabuğun içinden başlat. Alternatif olarak masaüstü oturumundan tamamen çıkış yapıp tekrar giriş yapabilirsin. Aracı `sudo` ile çalıştırma.
 
 İzinleri kontrol etmek için:
 
