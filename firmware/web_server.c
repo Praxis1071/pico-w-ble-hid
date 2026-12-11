@@ -437,7 +437,12 @@ static err_t client_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t e
     }
     u16_t copied = pbuf_copy_partial(p, c->request + c->length, p->tot_len, 0);
     pbuf_free(p);
-    if (copied == 0) return ERR_OK;
+    if (copied != p->tot_len) {
+        tcp_abort(pcb);
+        client_active = false;
+        client.pcb = NULL;
+        return ERR_ABRT;
+    }
     if (copied > sizeof(c->request) - 1 - c->length) {
         tcp_abort(pcb);
         client_active = false;
@@ -523,15 +528,17 @@ bool web_server_init(void) {
     }
     if (tcp_bind(http_listener, &gateway, 80) != ERR_OK) {
         printf("[HTTP] tcp_bind failed\n");
-        tcp_close(http_listener);
+        tcp_abort(http_listener);
         http_listener = NULL;
         dhcp_server_deinit(&dhcp_server);
         cyw43_arch_lwip_end();
         return false;
     }
-    http_listener = tcp_listen_with_backlog(http_listener, 2);
+    struct tcp_pcb *bound_listener = http_listener;
+    http_listener = tcp_listen_with_backlog(bound_listener, 2);
     if (!http_listener) {
         printf("[HTTP] tcp_listen failed\n");
+        tcp_abort(bound_listener);
         dhcp_server_deinit(&dhcp_server);
         cyw43_arch_lwip_end();
         return false;
