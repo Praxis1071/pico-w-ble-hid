@@ -39,15 +39,15 @@ class PicoUsbUnitTests(unittest.TestCase):
             picousb.normalize_command("Çağrı")
 
     def test_one_shot_succeeds_only_after_device_acknowledgement(self):
-        connection = FakeConnection([b"[OK] queued 5 key(s)\\r\\n"])
+        connection = FakeConnection([b"[OK] queued 5 key(s)\r\n"])
         with patch("picousb.time.monotonic", side_effect=[0.0, 0.0]):
             with redirect_stdout(io.StringIO()):
                 result = picousb.run_one_shot(connection, "TEXT Hello")
         self.assertEqual(result, 0)
-        self.assertEqual(connection.written, [b"TEXT Hello\\n"])
+        self.assertEqual(connection.written, [b"TEXT Hello\n"])
 
     def test_one_shot_fails_when_device_rejects_command(self):
-        connection = FakeConnection([b"[ERR] BLE HID is not ready\\r\\n"])
+        connection = FakeConnection([b"[ERR] BLE HID is not ready\r\n"])
         with patch("picousb.time.monotonic", side_effect=[0.0, 0.0]):
             with redirect_stdout(io.StringIO()):
                 result = picousb.run_one_shot(connection, "TEXT Hello")
