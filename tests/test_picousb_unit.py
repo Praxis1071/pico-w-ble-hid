@@ -40,6 +40,11 @@ class PicoUsbUnitTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             picousb.normalize_command("café")
 
+    def test_serial_command_uses_utf8(self):
+        connection = FakeConnection()
+        picousb.send_command(connection, "TEXT Çağrı")
+        self.assertEqual(connection.written, ["TEXT Çağrı\\n".encode("utf-8")])
+
     def test_one_shot_succeeds_only_after_device_acknowledgement(self):
         connection = FakeConnection([b"[OK] queued 5 key(s)\r\n"])
         with patch("picousb.time.monotonic", side_effect=[0.0, 0.0]):
