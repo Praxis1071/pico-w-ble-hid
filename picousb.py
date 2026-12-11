@@ -89,28 +89,27 @@ def normalize_command(raw: str, *, one_shot: bool = False) -> str | None:
         if len(payload) >= 2 and payload[0] == payload[-1] and payload[0] in ('"', "'"):
             payload = payload[1:-1]
 
-    if (
-        not payload
-        or len(payload) > 90
-        or not payload.isascii()
-        or any(ord(char) < 32 or ord(char) > 126 for char in payload)
-    ):
-        unsupported = sorted({char for char in payload if not char.isascii()})
+    supported_turkish = set("çÇğĞıİöÖşŞüÜ")
+    unsupported = sorted({
+        char for char in payload
+        if (ord(char) < 32 or ord(char) > 126)
+        and char not in supported_turkish
+    })
+    if not payload or len(payload) > 90 or unsupported:
         if unsupported:
             chars = ", ".join(
                 f"{char!r} (U+{ord(char):04X})" for char in unsupported[:5]
             )
             raise ValueError(
-                "Turkish/Unicode characters are not supported by the current "
-                f"US-keyboard firmware: {chars}. Use basic English characters "
-                "for now."
+                "Unsupported character for the Turkish Q keyboard mapping: "
+                f"{chars}."
             )
-        raise ValueError("TEXT accepts 1–90 printable characters (ASCII only).")
+        raise ValueError("TEXT accepts 1–90 supported printable characters.")
     return f"TEXT {payload}"
 
 
 def send_command(connection, command: str) -> None:
-    connection.write((command + "\n").encode("ascii"))
+    connection.write((command + "\n").encode("utf-8"))
     connection.flush()
 
 
@@ -169,7 +168,7 @@ def run_interactive(connection, port: str) -> int:
                 print(
                     "Type text directly or use TEXT <text> (quotes optional), "
                     "KEY ENTER/TAB/ESC/BACKSPACE/SPACE/UP/DOWN/LEFT/RIGHT/"
-                    "CTRL+L, STATUS or QUIT. Text currently supports ASCII only."
+                    "CTRL+L, STATUS or QUIT. Text supports ASCII and Turkish Q characters."
                 )
                 continue
             try:
