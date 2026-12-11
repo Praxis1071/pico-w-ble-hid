@@ -34,12 +34,12 @@ USB üzerinden klavye emülasyonu yapılmaz. USB aracı ve Wi-Fi paneli aynı ko
 
 ### Henüz çalışmıyor veya doğrulanmadı
 
-- Telefon Pico W'nin `PicoW-BLE-HID` Wi-Fi ağına bağlanabiliyor; ancak web paneli şu anda açılmıyor.
+- Önceki firmware sürümünde telefon Pico W'nin `PicoW-BLE-HID` ağına bağlanabiliyor ancak web paneli açılmıyordu. Geliştirme dalında DHCP/HTTP düzeltmeleri yapıldı; yeni firmware henüz donanımda doğrulanmadı.
 - DHCP adres dağıtımı ve HTTP sunucusunun istemciden erişilebilirliği henüz doğrulanmadı.
 - Wi-Fi ve BLE'nin aynı anda kararlı çalışması gerçek donanımda test edilmedi.
 - Türkçe karakterler ve uluslararası klavye düzenleri desteklenmiyor; metin girişi yazdırılabilir US-ASCII ile sınırlı.
 
-GitHub Actions firmware derlemesi başarılıdır. CI başarısı, Wi-Fi panelinin veya Wi-Fi/BLE eşzamanlılığının donanımda çalıştığını kanıtlamaz. Kalan işler [takip belgesinde](docs/REMAINING_WORK.md) ve [GitHub Issues](https://github.com/Praxis1071/pico-w-ble-hid/issues) bölümünde izlenir.
+Geliştirme dalında kaynak testleri ve firmware derlemesi başarılıdır. CI başarısı, Wi-Fi panelinin veya Wi-Fi/BLE eşzamanlılığının donanımda çalıştığını kanıtlamaz. Kalan işler [takip belgesinde](docs/REMAINING_WORK.md) ve [GitHub Issues](https://github.com/Praxis1071/pico-w-ble-hid/issues) bölümünde izlenir.
 
 ## Gerekenler
 
