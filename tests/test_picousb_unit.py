@@ -43,7 +43,7 @@ class PicoUsbUnitTests(unittest.TestCase):
     def test_serial_command_uses_utf8(self):
         connection = FakeConnection()
         picousb.send_command(connection, "TEXT Çağrı")
-        self.assertEqual(connection.written, ["TEXT Çağrı\\n".encode("utf-8")])
+        self.assertEqual(connection.written, ["TEXT Çağrı\n".encode("utf-8")])
 
     def test_one_shot_succeeds_only_after_device_acknowledgement(self):
         connection = FakeConnection([b"[OK] queued 5 key(s)\r\n"])
