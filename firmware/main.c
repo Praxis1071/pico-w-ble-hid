@@ -339,7 +339,8 @@ static void service_timer_handler(btstack_timer_source_t *timer) {
 
     char web_command[SERIAL_LINE_MAX];
     if (web_server_take_command(web_command, sizeof(web_command))) {
-        process_serial_command(web_command);
+        bool accepted = process_serial_command(web_command);
+        web_server_command_complete(accepted);
     }
 
     if (!hid_ready()) {
