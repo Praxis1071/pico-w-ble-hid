@@ -62,6 +62,7 @@ Sürücü görünmüyorsa veri aktarabilen başka bir USB kablosu dene.
 ```bash
 git clone https://github.com/Praxis1071/pico-w-ble-hid.git
 cd pico-w-ble-hid
+git switch fix/wifi-web-panel-and-hardware-validation
 bash install.sh
 ```
 
