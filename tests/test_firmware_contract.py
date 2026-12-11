@@ -41,7 +41,9 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn('strncmp(line, "KEY ", 4)', MAIN)
         self.assertIn('strcmp(line, "STATUS")', MAIN)
         self.assertIn("map_named_key", MAIN)
-        self.assertIn("Unsupported character", MAIN)
+        self.assertIn("map_utf8_character", MAIN)
+        self.assertIn("Turkish Q", MAIN)
+        self.assertIn("#define SERIAL_LINE_MAX 192", MAIN)
 
     def test_no_automatic_keystrokes_or_shell_execution(self):
         self.assertNotIn("example.com", MAIN)
@@ -50,11 +52,12 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertNotIn("system(", MAIN)
         self.assertNotIn("popen(", MAIN)
 
-    def test_wifi_panel_is_wpa2_and_password_protected(self):
+    def test_wifi_panel_uses_wpa2_without_second_password(self):
         self.assertIn('AP_SSID "PicoW-BLE-HID"', WEB)
         self.assertIn('AP_PASSWORD "pico-w-setup"', WEB)
-        self.assertIn('WEB_PASSWORD "1071"', WEB)
-        self.assertIn('header_value_equals(request, headers_end, "x-pico-auth", WEB_PASSWORD)', WEB)
+        self.assertNotIn("WEB_PASSWORD", WEB)
+        self.assertNotIn("x-pico-auth", WEB)
+        self.assertNotIn("auth_failures", WEB)
         self.assertIn("parse_content_length", WEB)
         self.assertIn("header_is_present", WEB)
         self.assertIn("header_is_form_encoded", WEB)
@@ -64,7 +67,6 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("critical_section_enter_blocking", WEB)
         self.assertIn("tcp_accepted(http_listener)", WEB)
         self.assertIn("#define TCP_LISTEN_BACKLOG", LWIPOPTS)
-        self.assertIn("auth_blocked_until_ms", WEB)
         self.assertIn("cyw43_arch_enable_ap_mode", WEB)
         self.assertIn("dhcp_server_init", WEB)
         self.assertIn("tcp_new_ip_type", WEB)
@@ -96,6 +98,8 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("HTTP_BODY_MAX", WEB)
         self.assertIn("transfer-encoding", WEB)
         self.assertIn("content_length != length - header_length", WEB)
+        self.assertIn("#define HTTP_BODY_MAX 600", WEB)
+        self.assertIn("value[192]", WEB)
         self.assertIn("header_value_equals", WEB)
 
 
