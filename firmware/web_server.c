@@ -205,6 +205,7 @@ static bool header_name_equal(const char *start, size_t length, const char *name
 static bool header_value_equals(const char *request, const char *headers_end,
                                 const char *name, const char *expected) {
     const char *line = strstr(request, "\r\n");
+    bool found = false;
     if (!line) return false;
     line += 2;
     size_t expected_len = strlen(expected);
@@ -213,13 +214,41 @@ static bool header_value_equals(const char *request, const char *headers_end,
         if (!line_end || line_end > headers_end) return false;
         const char *colon = memchr(line, ':', (size_t)(line_end - line));
         if (colon && header_name_equal(line, (size_t)(colon - line), name)) {
+            if (found) return false;
+            found = true;
             const char *value = colon + 1;
             while (value < line_end && (*value == ' ' || *value == '\t')) value++;
             while (line_end > value && (line_end[-1] == ' ' || line_end[-1] == '\t')) line_end--;
-            return (size_t)(line_end - value) == expected_len &&
-                   memcmp(value, expected, expected_len) == 0;
+            if ((size_t)(line_end - value) != expected_len ||
+                memcmp(value, expected, expected_len) != 0) return false;
         }
         line = line_end + 2;
+    }
+    return found;
+}
+
+static bool header_is_present(const char *request, const char *headers_end,
+                              const char *name) {
+    const char *line = strstr(request, "\r\n");
+    if (!line) return false;
+    line += 2;
+    while (line < headers_end) {
+        const char *line_end = strstr(line, "\r\n");
+        if (!line_end || line_end > headers_end) return false;
+        const char *colon = memchr(line, ':', (size_t)(line_end - line));
+        if (colon && header_name_equal(line, (size_t)(colon - line), name)) return true;
+        line = line_end + 2;
+    }
+    return false;
+}
+
+static bool supported_key_name(const char *name) {
+    static const char *const keys[] = {
+        "ENTER", "ESC", "BACKSPACE", "TAB", "SPACE",
+        "UP", "DOWN", "LEFT", "RIGHT", "CTRL+L"
+    };
+    for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); ++i) {
+        if (strcmp(name, keys[i]) == 0) return true;
     }
     return false;
 }
@@ -295,7 +324,8 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
     }
 
     size_t content_length = 0;
-    if (!parse_content_length(request, headers_end, &content_length) ||
+    if (header_is_present(request, headers_end, "transfer-encoding") ||
+        !parse_content_length(request, headers_end, &content_length) ||
         content_length > HTTP_BODY_MAX) {
         send_response(pcb, "400 Bad Request", "text/plain", "invalid content length", 22);
         return;
@@ -336,7 +366,8 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
             return;
         }
     } else if (strcmp(action, "key") == 0) {
-        if (snprintf(command, sizeof(command), "KEY %s", value) >= (int)sizeof(command)) {
+        if (!supported_key_name(value) ||
+            snprintf(command, sizeof(command), "KEY %s", value) >= (int)sizeof(command)) {
             send_response(pcb, "400 Bad Request", "text/plain", "invalid key", 11);
             return;
         }
@@ -423,7 +454,7 @@ static err_t client_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t e
 
     size_t content_length = 0;
     if (!parse_content_length(c->request, headers_end, &content_length)) {
-        send_response(pcb, "400 Bad Request", "text/plain", "missing or invalid content length", 34);
+        send_response(pcb, "400 Bad Request", "text/plain", "missing or invalid content length", 33);
         return ERR_OK;
     }
     if (content_length > HTTP_BODY_MAX) {
