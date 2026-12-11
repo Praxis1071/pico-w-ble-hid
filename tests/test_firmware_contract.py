@@ -62,6 +62,8 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("received_len", WEB)
         self.assertIn("supported_key_name", WEB)
         self.assertIn("critical_section_enter_blocking", WEB)
+        self.assertIn("tcp_accepted(http_listener)", WEB)
+        self.assertIn("#define TCP_LISTEN_BACKLOG", LWIPOPTS)
         self.assertIn("auth_blocked_until_ms", WEB)
         self.assertIn("cyw43_arch_enable_ap_mode", WEB)
         self.assertIn("dhcp_server_init", WEB)
