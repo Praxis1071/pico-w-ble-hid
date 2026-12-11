@@ -187,6 +187,25 @@ def run_interactive(connection, port: str) -> int:
     return 0
 
 
+def print_permission_help() -> None:
+    print(
+        "[USB] Serial port permission denied. Fix it on CachyOS/Arch:\n"
+        "  1. Add your user to the correct serial-device group (uucp):\n"
+        '     sudo usermod -aG uucp "$USER"\n'
+        "  2. Apply the new group to this terminal session:\n"
+        "     newgrp uucp\n"
+        "  3. Check that uucp is listed and inspect the Pico device:\n"
+        "     id -nG\n"
+        "     stat -c '%A %U:%G %n' /dev/ttyACM0\n"
+        "  4. Try again (do NOT use sudo):\n"
+        "     python3 picousb.py\n"
+        "If you prefer, log out of your desktop session and log back in "
+        "instead of running 'newgrp uucp'. If the device is not "
+        "/dev/ttyACM0, use the path shown by the serial-port listing.",
+        file=sys.stderr,
+    )
+
+
 def main() -> int:
     args = parse_args()
     try:
@@ -213,12 +232,7 @@ def main() -> int:
             return run_interactive(connection, port)
     except (RuntimeError, ValueError, OSError, serial.SerialException) as error:
         if isinstance(error, PermissionError) or "Permission denied" in str(error):
-            print(
-                "[USB] Serial port permission denied. On CachyOS/Arch, run: "
-                "sudo usermod -aG uucp $USER, then log out and back in. "
-                "Do not run picousb.py with sudo.",
-                file=sys.stderr,
-            )
+            print_permission_help()
         else:
             print(f"[USB] {error}", file=sys.stderr)
         return 1
