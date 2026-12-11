@@ -156,7 +156,7 @@ python picousb.py
 7. Wi-Fi ağına bağlanan istemcilerin paneli kullanabildiğini doğrula.
 8. Sayfa açılmıyorsa istemcinin aldığı IP adresini, ağ geçidinin `192.168.4.1` olduğunu ve seri günlükte HTTP sunucusunun başlatıldığını kontrol et.
 
-AP ve panel parolaları kaynak kodda varsayılan değer olarak yer alır; gerçek cihazında bunları değiştir. Wi-Fi ve BLE'nin aynı anda çalışması gerçek cihazda doğrulanmalıdır.
+Yalnızca AP WPA2 parolası kaynak kodda varsayılandır; gerçek kullanımda `firmware/web_server.c` içindeki `AP_PASSWORD` değerini değiştir. Panelde ikinci parola yoktur; ağa bağlanan tüm istemciler komut gönderebilir. Wi-Fi ve BLE'nin aynı anda çalışması gerçek cihazda doğrulanmalıdır.
 
 ## 7. Sonraki aşamada test edilecekler
 
