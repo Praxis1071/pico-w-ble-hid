@@ -28,7 +28,7 @@
 #define ADV_INTERVAL_MIN 0x0030
 #define ADV_INTERVAL_MAX 0x0060
 #define KEY_HOLD_TICKS 3
-#define SERIAL_LINE_MAX 96
+#define SERIAL_LINE_MAX 192
 #define KEY_QUEUE_CAPACITY 96
 #define MOD_LEFT_SHIFT 0x02
 #define MOD_LEFT_CTRL 0x01
@@ -138,54 +138,77 @@ static bool append_strokes(const key_stroke_t *strokes, size_t count) {
 
 static bool map_ascii(char ch, key_stroke_t *out) {
     out->modifier = 0;
+    /* Turkish Q layout: HID usages identify physical key positions. */
     if (ch >= 'a' && ch <= 'z') {
-        out->keycode = (uint8_t)(0x04 + ch - 'a');
+        out->keycode = ch == 'i' ? 0x34 : (uint8_t)(0x04 + ch - 'a');
         return true;
     }
     if (ch >= 'A' && ch <= 'Z') {
         out->modifier = MOD_LEFT_SHIFT;
-        out->keycode = (uint8_t)(0x04 + ch - 'A');
+        out->keycode = ch == 'I' ? 0x0c : (uint8_t)(0x04 + ch - 'A');
         return true;
     }
-    if (ch >= '1' && ch <= '9') {
-        out->keycode = (uint8_t)(0x1e + ch - '1');
-        return true;
-    }
-    if (ch == '0') { out->keycode = 0x27; return true; }
     switch (ch) {
         case ' ': out->keycode = 0x2c; return true;
-        case '-': out->keycode = 0x2d; return true;
-        case '_': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2d; return true;
-        case '=': out->keycode = 0x2e; return true;
-        case '+': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2e; return true;
-        case '[': out->keycode = 0x2f; return true;
-        case '{': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2f; return true;
-        case ']': out->keycode = 0x30; return true;
-        case '}': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x30; return true;
-        case '\\': out->keycode = 0x31; return true;
-        case '|': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x31; return true;
-        case ';': out->keycode = 0x33; return true;
-        case ':': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x33; return true;
-        case '\'': out->keycode = 0x34; return true;
-        case '"': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x34; return true;
-        case '`': out->keycode = 0x35; return true;
-        case '~': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x35; return true;
-        case ',': out->keycode = 0x36; return true;
-        case '<': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x36; return true;
-        case '.': out->keycode = 0x37; return true;
-        case '>': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x37; return true;
-        case '/': out->keycode = 0x38; return true;
-        case '?': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x38; return true;
+        case '1': out->keycode = 0x1e; return true;
+        case '2': out->keycode = 0x1f; return true;
+        case '3': out->keycode = 0x20; return true;
+        case '4': out->keycode = 0x21; return true;
+        case '5': out->keycode = 0x22; return true;
+        case '6': out->keycode = 0x23; return true;
+        case '7': out->keycode = 0x24; return true;
+        case '8': out->keycode = 0x25; return true;
+        case '9': out->keycode = 0x26; return true;
+        case '0': out->keycode = 0x27; return true;
         case '!': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x1e; return true;
-        case '@': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x1f; return true;
-        case '#': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x20; return true;
-        case '$': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x21; return true;
+        case '\'': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x1f; return true;
+        case '^': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x20; return true;
+        case '+': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x21; return true;
         case '%': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x22; return true;
-        case '^': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x23; return true;
-        case '&': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x24; return true;
-        case '*': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x25; return true;
-        case '(': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x26; return true;
-        case ')': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x27; return true;
+        case '&': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x23; return true;
+        case '/': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x24; return true;
+        case '(': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x25; return true;
+        case ')': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x26; return true;
+        case '=': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x27; return true;
+        case '*': out->keycode = 0x2d; return true;
+        case '?': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2d; return true;
+        case '-': out->keycode = 0x2e; return true;
+        case '_': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2e; return true;
+        case '"': out->keycode = 0x35; return true;
+        case ',': out->keycode = 0x31; return true;
+        case ';': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x31; return true;
+        case '.': out->keycode = 0x38; return true;
+        case ':': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x38; return true;
+        case '<': out->keycode = 0x64; return true;
+        case '>': out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x64; return true;
+        default: return false;
+    }
+}
+
+static bool map_utf8_character(const uint8_t *text, size_t remaining,
+                               size_t *consumed, key_stroke_t *out) {
+    if (!text || !consumed || !out || remaining == 0) return false;
+    *consumed = 1;
+    if (text[0] < 0x80) return map_ascii((char)text[0], out);
+    if (remaining < 2 || (text[0] & 0xe0) != 0xc0 ||
+        (text[1] & 0xc0) != 0x80) return false;
+    uint16_t cp = (uint16_t)(((text[0] & 0x1f) << 6) | (text[1] & 0x3f));
+    if (cp < 0x80) return false;
+    *consumed = 2;
+    out->modifier = 0;
+    switch (cp) {
+        case 0x00e7: out->keycode = 0x37; return true; /* ç */
+        case 0x00c7: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x37; return true; /* Ç */
+        case 0x011f: out->keycode = 0x2f; return true; /* ğ */
+        case 0x011e: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x2f; return true; /* Ğ */
+        case 0x0131: out->keycode = 0x0c; return true; /* ı */
+        case 0x0130: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x34; return true; /* İ */
+        case 0x00f6: out->keycode = 0x36; return true; /* ö */
+        case 0x00d6: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x36; return true; /* Ö */
+        case 0x015f: out->keycode = 0x33; return true; /* ş */
+        case 0x015e: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x33; return true; /* Ş */
+        case 0x00fc: out->keycode = 0x30; return true; /* ü */
+        case 0x00dc: out->modifier = MOD_LEFT_SHIFT; out->keycode = 0x30; return true; /* Ü */
         default: return false;
     }
 }
@@ -216,17 +239,25 @@ static bool process_serial_command(char *line) {
         return true;
     }
     if (strncmp(line, "TEXT ", 5) == 0) {
-        const char *text = line + 5;
-        size_t len = strlen(text);
-        if (len == 0 || len > KEY_QUEUE_CAPACITY) {
-            printf("[ERR] TEXT length must be 1..%u characters\n", KEY_QUEUE_CAPACITY);
+        const uint8_t *text = (const uint8_t *)(line + 5);
+        size_t byte_len = strlen((const char *)text);
+        size_t offset = 0;
+        size_t characters = 0;
+        if (byte_len == 0 || byte_len > 180) {
+            printf("[ERR] TEXT length must be 1..90 characters\n");
             return false;
         }
-        for (size_t i = 0; i < len; i++) {
-            if (!map_ascii(text[i], &staged[count])) {
-                printf("[ERR] Unsupported character at position %u (US ASCII only)\n", (unsigned)(i + 1));
+        while (offset < byte_len) {
+            size_t consumed = 0;
+            if (characters >= 90 ||
+                !map_utf8_character(text + offset, byte_len - offset,
+                                    &consumed, &staged[count])) {
+                printf("[ERR] Unsupported or invalid character at position %u; use Turkish Q text\n",
+                       (unsigned)(characters + 1));
                 return false;
             }
+            offset += consumed;
+            characters++;
             count++;
         }
     } else if (strncmp(line, "KEY ", 4) == 0) {
@@ -501,10 +532,10 @@ int main(void) {
 
     printf("\nPico W BLE HID Keyboard ready\n");
     printf("USB interface: Serial CDC only (no USB HID)\n");
-    printf("Commands: TEXT <ASCII>, KEY <name>, STATUS\n");
-    printf("Example: TEXT Hello from Pico W\n");
+    printf("Commands: TEXT <text>, KEY <name>, STATUS (Turkish Q layout)\n");
+    printf("Example: TEXT Merhaba dunya\n");
     printf("Keys: ENTER, TAB, ESC, BACKSPACE, SPACE, UP, DOWN, LEFT, RIGHT, CTRL+L\n");
-    printf("Keystrokes require an encrypted BLE connection and HID subscription.\n");
+    printf("Use Turkish Q layout on the target; keystrokes require encrypted BLE and HID subscription.\n");
 
     if (!web_server_init()) {
         panic("Wi-Fi AP / HTTP server initialization failed");
