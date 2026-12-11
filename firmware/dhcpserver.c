@@ -188,18 +188,19 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     uint32_t now = cyw43_hal_ticks_ms();
     expire_leases(d, now);
     int yi = -1;
+    bool existing_discover_lease = false;
 
     if (message_type == DHCPDISCOVER) {
         yi = lease_find_mac(d, msg.chaddr);
-        bool existing_lease = yi >= 0;
-        if (!existing_lease) yi = lease_find_free(d);
+        existing_discover_lease = yi >= 0;
+        if (!existing_discover_lease) yi = lease_find_free(d);
         if (yi < 0) {
             printf("[DHCP] no free leases\n");
             return;
         }
 
         /* Keep active lease expiry unchanged; reserve only newly offered slots. */
-        if (!existing_lease) {
+        if (!existing_discover_lease) {
             memcpy(d->lease[yi].mac, msg.chaddr, MAC_LEN);
             lease_set_expiry(&d->lease[yi], OFFER_LEASE_TIME_S);
         }
@@ -288,9 +289,8 @@ static void dhcp_receive(void *arg, struct udp_pcb *pcb, struct pbuf *p,
     opt_write_n(&options, DHCP_OPT_ROUTER, 4, &server);
     opt_write_n(&options, DHCP_OPT_DNS, 4, &server);
     opt_write_u32(&options, DHCP_OPT_IP_LEASE_TIME,
-                  message_type == DHCPDISCOVER && lease_find_mac(d, msg.chaddr) >= 0
-                      ? DEFAULT_LEASE_TIME_S
-                      : (message_type == DHCPDISCOVER ? OFFER_LEASE_TIME_S : DEFAULT_LEASE_TIME_S));
+                  message_type == DHCPDISCOVER && !existing_discover_lease
+                      ? OFFER_LEASE_TIME_S : DEFAULT_LEASE_TIME_S);
     *options++ = DHCP_OPT_END;
 
     dhcp_send(d, &msg, (size_t)(options - (uint8_t *)&msg));
