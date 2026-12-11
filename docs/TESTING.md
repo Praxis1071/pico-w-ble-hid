@@ -5,10 +5,11 @@ Testleri yalnızca kendi Pico W cihazında ve yetkili olduğun hedef bilgisayard
 ## 1. Firmware'i yükle ve BLE'yi eşleştir
 
 1. Pico W'yi BOOTSEL modunda bağla.
-2. Depo kökündeki firmware kurulum scriptini çalıştır: `bash install.sh`.
-3. Bluetooth ayarlarından `PicoW BLE Keyboard` cihazını bul.
-4. Eşleştirme isteğini hedef bilgisayardan onayla.
-5. BLE bağlantısı kurulduğunda kendiliğinden tuş yazılmadığını doğrula.
+2. Güncel Wi-Fi düzeltmelerini test etmek için geliştirme dalına geç: `git switch fix/wifi-web-panel-and-hardware-validation`.
+3. Depo kökündeki firmware kurulum scriptini çalıştır: `bash install.sh`.
+4. Bluetooth ayarlarından `PicoW BLE Keyboard` cihazını bul.
+5. Eşleştirme isteğini hedef bilgisayardan onayla.
+6. BLE bağlantısı kurulduğunda kendiliğinden tuş yazılmadığını doğrula.
 
 ## 2. USB aracı: picousb.py
 
@@ -147,11 +148,11 @@ python picousb.py
 ## 6. Wi-Fi paneli testleri
 
 1. Telefonda/ikinci bilgisayarda `PicoW-BLE-HID` ağına bağlan; WPA2 parolası `pico-w-setup`.
-2. İstemcinin DHCP ile `192.168.4.16`–`192.168.4.23` aralığında adres aldığını kontrol et.
+2. İstemcinin DHCP ile `192.168.4.16`–`192.168.4.23` aralığında adres aldığını ve ağ geçidinin `192.168.4.1` olduğunu kontrol et.
 3. Tarayıcıda `http://192.168.4.1/` adresini aç. Bu yerel panel için internet bağlantısı gerekmez; cihazın Wi-Fi ağına bağlı kal.
 4. Panel parolası `1071` ile giriş yap.
 5. BLE klavye hedef bilgisayara bağlı ve hazır değilken metin/tuş komutlarının reddedildiğini doğrula.
-6. BLE hazır olduğunda kısa bir metni ve birkaç temel tuşu açıkça gönder.
+6. BLE hazır olduğunda kısa bir metni ve birkaç temel tuşu açıkça gönder. `&`, `%`, `+` gibi URL kodlaması gerektiren karakterleri de dene.
 7. Yanlış panel parolasıyla API isteğinin reddedildiğini doğrula.
 8. Sayfa açılmıyorsa istemcinin aldığı IP adresini, ağ geçidinin `192.168.4.1` olduğunu ve seri günlükte HTTP sunucusunun başlatıldığını kontrol et.
 
