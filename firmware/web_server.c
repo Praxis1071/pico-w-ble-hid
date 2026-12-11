@@ -369,6 +369,7 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         send_response(pcb, "401 Unauthorized", "application/json", denied, sizeof(denied) - 1);
         return;
     }
+    auth_failures = 0;
 
     size_t content_length = 0;
     if (header_is_present(request, headers_end, "transfer-encoding") ||
