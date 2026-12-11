@@ -17,6 +17,7 @@
 #define LWIP_RAW                    1
 #define LWIP_IPV4                   1
 #define LWIP_TCP                    1
+#define TCP_LISTEN_BACKLOG           1
 #define LWIP_UDP                    1
 #define LWIP_DHCP                   1
 #define LWIP_DNS                    1
