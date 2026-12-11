@@ -136,9 +136,22 @@ static void record_tx_failure(void) {
 }
 
 static bool request_hid_send_now(tx_state_t pending_state, tx_state_t retry_state) {
+    /*
+     * Mark the expected callback state before registering it. BTstack may
+     * deliver the callback as part of the request path.
+     */
+    tx_state = pending_state;
     uint8_t status = hids_device_request_can_send_now_event(connection_handle);
     if (status == ERROR_CODE_SUCCESS) {
-        tx_state = pending_state;
+        return true;
+    }
+    /*
+     * COMMAND_DISALLOWED means a can-send callback is already registered.
+     * That callback is still pending; keep the pending TX state and let it run.
+     * Treating this as a send failure makes the callback arrive in TX_IDLE,
+     * where it is ignored, and can exhaust retries for both USB and Wi-Fi.
+     */
+    if (status == ERROR_CODE_COMMAND_DISALLOWED) {
         return true;
     }
     tx_state = retry_state;
