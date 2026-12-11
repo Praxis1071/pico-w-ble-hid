@@ -435,9 +435,10 @@ static err_t client_recv(void *arg, struct tcp_pcb *pcb, struct pbuf *p, err_t e
         send_response(pcb, "413 Payload Too Large", "text/plain", "request too large", 17);
         return ERR_OK;
     }
-    u16_t copied = pbuf_copy_partial(p, c->request + c->length, p->tot_len, 0);
+    u16_t received_len = p->tot_len;
+    u16_t copied = pbuf_copy_partial(p, c->request + c->length, received_len, 0);
     pbuf_free(p);
-    if (copied != p->tot_len) {
+    if (copied != received_len) {
         tcp_abort(pcb);
         client_active = false;
         client.pcb = NULL;
