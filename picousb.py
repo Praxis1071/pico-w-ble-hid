@@ -192,7 +192,7 @@ def print_permission_help() -> None:
         "[USB] Serial port permission denied. Fix it on CachyOS/Arch:\n"
         "  1. Add your user to the correct serial-device group (uucp):\n"
         '     sudo usermod -aG uucp "$USER"\n'
-        "  2. Apply the new group to this terminal session:\n"
+        "  2. Then activate the new group in this terminal (run AFTER usermod):\n"
         "     newgrp uucp\n"
         "  3. Check that uucp is listed and inspect the Pico device:\n"
         "     id -nG\n"
