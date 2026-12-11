@@ -21,7 +21,8 @@ Kod incelemesinde bulunan sorunlar ve uygulanan düzeltmeler: [Wi-Fi / Web Panel
 - [ ] Telefonun Pico W AP ağına bağlandığında beklenen DHCP adresini aldığını doğrula.
 - [x] DHCP sunucusunda UDP PCB oluşturma/bind ve yanıt gönderme hatalarını görünür hale getir.
 - [x] DHCP başlatma başarısızlığını ana firmware'e raporla.
-- [x] DHCP tekliflerini kısa süreli ayır; REQUEST yenilemelerini `ciaddr` ile de işle ve RELEASE/DECLINE paketlerini karşıla.
+- [x] DHCP tekliflerini kısa süreli ayır; REQUEST yenilemelerini `ciaddr` ile de işle, RELEASE paketlerini karşıla ve DECLINE adreslerini geçici karantinaya al.
+- [x] Aynı istemci için yinelenen etkin IP kiralarını önle; süresi dolan kiraları temizle.
 - [ ] Telefon IP ve gateway bilgileriyle gerçek cihaz testini tamamla.
 
 **Şu anki bulgu:** Telefon Wi-Fi erişim noktasına bağlanabiliyor. DHCP ile IP alıp almadığı henüz doğrulanmadı.
@@ -30,7 +31,10 @@ Kod incelemesinde bulunan sorunlar ve uygulanan düzeltmeler: [Wi-Fi / Web Panel
 
 - [x] HTTP sunucusunun başlatılma, TCP bind/listen ve bağlantı kabulü aşamalarına tanı günlükleri ekle.
 - [ ] `http://192.168.4.1/` adresine telefondan erişim sorununu gerçek cihazda yeniden üret ve kök nedeni doğrula.
-- [x] HTTP istek tamponunu 1536 bayta çıkar ve tarayıcı başlıkları için sınır kontrollerini güçlendir.
+- [x] HTTP istek tamponunu 1536 bayta çıkar; başlık, Content-Length, gövde ve pbuf kopyalama sınırlarını doğrula.
+- [x] Transfer-Encoding ve yinelenen/çelişkili başlıkları reddet; URLSearchParams tarafından gönderilen UTF-8 charset biçimini kabul et.
+- [x] Web komutlarını izin listesiyle doğrula ve USB/Web ortak komut kuyruğunu kritik bölümle koru.
+- [x] HTTP yanıtları için lwIP bellek havuzunu artır; TCP başlatma hatalarında PCB kaynaklarını temizle.
 - [ ] Panelin durum ve komut API uç noktalarını gerçek cihazda test et.
 - [ ] Hatalı panel parolasının reddedildiğini doğrula.
 
