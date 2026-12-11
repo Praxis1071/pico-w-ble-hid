@@ -101,6 +101,7 @@ static uint8_t queue_count = 0;
 static char serial_line[SERIAL_LINE_MAX];
 static uint8_t serial_line_length = 0;
 static bool serial_line_overflow = false;
+static bool web_command_waiting_for_drain = false;
 
 static const uint8_t advertising_data[] = {
     0x02, BLUETOOTH_DATA_TYPE_FLAGS, 0x06,
@@ -340,7 +341,12 @@ static void service_timer_handler(btstack_timer_source_t *timer) {
     char web_command[SERIAL_LINE_MAX];
     if (web_server_take_command(web_command, sizeof(web_command))) {
         bool accepted = process_serial_command(web_command);
-        web_server_command_complete(accepted);
+        if (accepted) {
+            web_command_waiting_for_drain = true;
+        } else {
+            web_command_waiting_for_drain = false;
+            web_server_command_complete(false);
+        }
     }
 
     if (!hid_ready()) {
@@ -354,6 +360,16 @@ static void service_timer_handler(btstack_timer_source_t *timer) {
     } else if (tx_state == TX_IDLE && queue_count > 0) {
         tx_state = TX_PRESS_PENDING;
         hids_device_request_can_send_now_event(connection_handle);
+    }
+
+    if (web_command_waiting_for_drain) {
+        if (!hid_ready()) {
+            web_server_command_complete(false);
+            web_command_waiting_for_drain = false;
+        } else if (queue_count == 0 && tx_state == TX_IDLE) {
+            web_server_command_complete(true);
+            web_command_waiting_for_drain = false;
+        }
     }
 
     btstack_run_loop_set_timer(&service_timer, 10);
