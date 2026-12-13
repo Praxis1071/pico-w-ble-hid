@@ -102,6 +102,7 @@ static char serial_line[SERIAL_LINE_MAX];
 static uint8_t serial_line_length = 0;
 static bool serial_line_overflow = false;
 static bool web_command_waiting_for_drain = false;
+static bool web_can_send_logged = false;
 static uint8_t tx_failures = 0;
 static bool tx_failed = false;
 
@@ -154,6 +155,7 @@ static bool request_hid_send_now(tx_state_t pending_state, tx_state_t retry_stat
     if (status == ERROR_CODE_COMMAND_DISALLOWED) {
         return true;
     }
+    printf("[HID] CAN_SEND_NOW request failed: status=0x%02x\n", status);
     tx_state = retry_state;
     record_tx_failure();
     return false;
@@ -360,8 +362,10 @@ static bool send_keyboard_report(uint8_t modifier, uint8_t keycode) {
         status = hids_device_send_input_report(
             connection_handle, report, sizeof(report));
     }
-    printf("[HID] ATT notify result=0x%02x mode=%s\n", status,
-           protocol_mode == 0 ? "boot" : "report");
+    if (status != ERROR_CODE_SUCCESS) {
+        printf("[HID] ATT notify failed: status=0x%02x mode=%s\n", status,
+               protocol_mode == 0 ? "boot" : "report");
+    }
     return status == ERROR_CODE_SUCCESS;
 }
 
@@ -377,10 +381,12 @@ static void service_timer_handler(btstack_timer_source_t *timer) {
 
     char web_command[SERIAL_LINE_MAX];
     if (web_server_take_command(web_command, sizeof(web_command))) {
+        printf("[WEB] command received by BTstack run loop\n");
         bool accepted = process_serial_command(web_command);
         if (accepted) {
             tx_failures = 0;
             tx_failed = false;
+            web_can_send_logged = false;
             web_command_waiting_for_drain = true;
         } else {
             web_command_waiting_for_drain = false;
@@ -401,6 +407,7 @@ static void service_timer_handler(btstack_timer_source_t *timer) {
 
     if (tx_failed) {
         if (web_command_waiting_for_drain) {
+            printf("[WEB] command failed: BLE TX retry limit reached\n");
             web_server_command_complete(false);
             web_command_waiting_for_drain = false;
         }
@@ -409,9 +416,11 @@ static void service_timer_handler(btstack_timer_source_t *timer) {
 
     if (web_command_waiting_for_drain) {
         if (!hid_ready()) {
+            printf("[WEB] command failed: BLE HID became not-ready\n");
             web_server_command_complete(false);
             web_command_waiting_for_drain = false;
         } else if (queue_count == 0 && tx_state == TX_IDLE) {
+            printf("[WEB] command queue drained; all ATT reports accepted\n");
             web_server_command_complete(true);
             web_command_waiting_for_drain = false;
         }
@@ -467,8 +476,10 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
             break;
 
         case HIDS_SUBEVENT_CAN_SEND_NOW:
-            printf("[HID] CAN_SEND_NOW state=%u queue=%u\n",
-                   (unsigned)tx_state, (unsigned)queue_count);
+            if (web_command_waiting_for_drain && !web_can_send_logged) {
+                printf("[WEB] first CAN_SEND_NOW callback received\n");
+                web_can_send_logged = true;
+            }
             if (!hid_ready()) {
                 clear_input_queue();
                 break;
