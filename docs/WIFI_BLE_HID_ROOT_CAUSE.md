@@ -115,6 +115,7 @@ Bu nedenle rapor, olası riskleri kesinleşmiş kök neden gibi sunmaz. 2.5 numa
 - POST isteği artık IRQ bağlamındaki readiness okumasına göre reddedilmiyor. Gerçek bağlantı/abonelik kontrolü komutu alan BTstack run-loop içinde yapılıyor.
 - Web komutunun BTstack döngüsüne ulaştığı, ilk CAN_SEND_NOW callback'inin geldiği, ATT notify hatası oluştuğu ve kuyruğun yerel olarak tamamlandığı aşamalar sınırlı seri kayıtlarla izlenebiliyor.
 - Arayüzde “Hazır” ifadesi, bağlantı durumunu gönderim başarısından ayıracak şekilde değiştirildi. Tamamlanma mesajı da hedef işletim sisteminin tuşu işlediğini iddia etmiyor.
+- HTTP POST hatalarında arayüz artık yanıtı JSON olarak zorla ayrıştırmıyor; HTTP durum kodunu ve firmware hata metnini doğrudan gösteriyor. Böylece 400/403/415/429 gibi reddedilmeler genel “Bağlantı hatası” mesajı arkasına gizlenmiyor.
 - Sözleşme testleri, lwIP/BTstack durum sınırını ve yeni arayüz metnini koruyacak şekilde güncellendi.
 
 Bu değişiklikler kaynak kodunda doğrulanan IRQ/run-loop veri erişimi kusurunu giderir ve fiziksel testte kalan aşamayı saptamak için iz bırakır. Bunlar tek başına Wi-Fi üzerinden fiziksel klavye çıktısının çalıştığını kanıtlamaz.
