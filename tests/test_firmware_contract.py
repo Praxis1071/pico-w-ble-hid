@@ -28,6 +28,18 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("HIDS_SUBEVENT_BOOT_KEYBOARD_INPUT_REPORT_ENABLE", MAIN)
         self.assertIn("HIDS_SUBEVENT_PROTOCOL_MODE", MAIN)
 
+    def test_hids_report_subscription_uses_pinned_btstack_accessor(self):
+        handler = MAIN.split("static void hids_packet_handler", 1)[1].split(
+            "static void hci_packet_handler", 1
+        )[0]
+        event = handler.split("case HIDS_SUBEVENT_INPUT_REPORT_ENABLE:", 1)[1].split(
+            "case HIDS_SUBEVENT_BOOT_KEYBOARD_INPUT_REPORT_ENABLE:", 1
+        )[0]
+        self.assertIn(
+            "hids_subevent_input_report_enable_get_enable(packet)", event
+        )
+        self.assertNotIn("packet[6]", event)
+
     def test_usb_is_cdc_only_and_never_usb_hid(self):
         self.assertIn("pico_enable_stdio_usb(pico_w_ble_hid 1)", CMAKE)
         self.assertIn("pico_enable_stdio_uart(pico_w_ble_hid 0)", CMAKE)
