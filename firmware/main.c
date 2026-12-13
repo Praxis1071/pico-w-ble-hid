@@ -446,32 +446,16 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
         hci_event_packet_get_type(packet) != HCI_EVENT_HIDS_META) return;
 
     switch (hci_event_hids_meta_get_subevent_code(packet)) {
-        case HIDS_SUBEVENT_INPUT_REPORT_ENABLE: {
-            /*
-             * BTstack emits this event as:
-             * [0] event, [1] length, [2] subevent, [3..4] connection,
-             * [5] report ID, [6] notification/CCCD value.
-             * Do not use the legacy single-value enable accessor here:
-             * it can read report ID instead of the actual CCCD value.
-             */
-            if (size < 7) {
-                report_notifications_enabled = false;
-                input_report_enabled = protocol_mode ? false : boot_notifications_enabled;
-                clear_input_queue();
-                printf("[HID] Invalid input-report event length: %u\n", size);
-                break;
-            }
+        case HIDS_SUBEVENT_INPUT_REPORT_ENABLE:
             connection_handle = hids_subevent_input_report_enable_get_con_handle(packet);
-            uint8_t report_id = packet[5];
-            uint8_t notifications = packet[6];
-            report_notifications_enabled = report_id == 1 && notifications != 0;
+            report_notifications_enabled =
+                hids_subevent_input_report_enable_get_enable(packet) != 0;
             input_report_enabled = protocol_mode ? report_notifications_enabled :
                                                    boot_notifications_enabled;
             if (!input_report_enabled) clear_input_queue();
-            printf("[HID] Input report subscription: id=%u notifications=%s\n",
-                   report_id, report_notifications_enabled ? "enabled" : "disabled");
+            printf("[HID] Report notifications %s\\n",
+                   report_notifications_enabled ? "enabled" : "disabled");
             break;
-        }
 
         case HIDS_SUBEVENT_BOOT_KEYBOARD_INPUT_REPORT_ENABLE:
             connection_handle = hids_subevent_boot_keyboard_input_report_enable_get_con_handle(packet);
