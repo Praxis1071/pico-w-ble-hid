@@ -33,6 +33,8 @@ static bool command_done;
 static bool command_success;
 static uint32_t command_sequence;
 static critical_section_t command_lock;
+/* Written by the BTstack run loop, read by lwIP IRQ callbacks. */
+static volatile bool hid_ready_snapshot = false;
 
 static const char page[] =
 "<!doctype html><html lang='tr'><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'>"
@@ -358,7 +360,7 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         critical_section_exit(&command_lock);
         int n = snprintf(body, sizeof(body),
             "{\"ready\":%s,\"id\":%lu,\"processing\":%s,\"done\":%s,\"success\":%s}",
-            firmware_hid_ready() ? "true" : "false", (unsigned long)sequence,
+            hid_ready_snapshot ? "true" : "false", (unsigned long)sequence,
             processing ? "true" : "false", done ? "true" : "false",
             success ? "true" : "false");
         send_response(pcb, "200 OK", "application/json", body, (size_t)n);
@@ -403,7 +405,7 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
     }
     if (strcmp(action, "status") == 0) {
         char result[64];
-        int n = snprintf(result, sizeof(result), "{\"ready\":%s}", firmware_hid_ready() ? "true" : "false");
+        int n = snprintf(result, sizeof(result), "{\"ready\":%s}", hid_ready_snapshot ? "true" : "false");
         send_response(pcb, "200 OK", "application/json", result, (size_t)n);
         return;
     }
@@ -429,10 +431,7 @@ static void handle_request(struct tcp_pcb *pcb, char *request, unsigned int leng
         return;
     }
 
-    if (!firmware_hid_ready()) {
-        send_response(pcb, "409 Conflict", "text/plain", "BLE HID is not ready", 20);
-        return;
-    }
+    /* Readiness is checked by process_serial_command() in the BTstack run loop. */
 
     bool queued = false;
     uint32_t sequence = 0;
@@ -636,4 +635,9 @@ void web_server_command_complete(bool success) {
     command_done = true;
     command_success = success;
     critical_section_exit(&command_lock);
+}
+
+void web_server_set_hid_ready(bool ready) {
+    /* A naturally aligned bool is atomic on RP2040; volatile prevents stale cached reads. */
+    hid_ready_snapshot = ready;
 }
