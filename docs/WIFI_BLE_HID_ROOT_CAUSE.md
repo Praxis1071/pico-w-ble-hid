@@ -109,7 +109,17 @@ Bu nedenle rapor, olası riskleri kesinleşmiş kök neden gibi sunmaz. 2.5 numa
 8. **Testleri katmanlandır:** HTTP/form parser, mailbox, TX state machine, firmware derlemesi ve gerçek donanım testlerini ayrı ayrı raporla.
 9. **Donanım doğrulaması:** Aynı BLE bağlantısı açıkken önce USB komutu, sonra Wi-Fi komutu gönder; seri loglardan her aşamayı karşılaştır. Bu test yapılmadan fiziksel çözüm tamamlandı denmeyecek.
 
-## 5. Değişiklik kuralları
+## 5. Bu dalda uygulanan değişiklikler
+
+- HTTP/lwIP callback'lerinin BTstack değişkenlerini doğrudan okuması kaldırıldı; readiness snapshot BTstack servis döngüsünden güncelleniyor.
+- POST isteği artık IRQ bağlamındaki readiness okumasına göre reddedilmiyor. Gerçek bağlantı/abonelik kontrolü komutu alan BTstack run-loop içinde yapılıyor.
+- Web komutunun BTstack döngüsüne ulaştığı, ilk CAN_SEND_NOW callback'inin geldiği, ATT notify hatası oluştuğu ve kuyruğun yerel olarak tamamlandığı aşamalar sınırlı seri kayıtlarla izlenebiliyor.
+- Arayüzde “Hazır” ifadesi, bağlantı durumunu gönderim başarısından ayıracak şekilde değiştirildi. Tamamlanma mesajı da hedef işletim sisteminin tuşu işlediğini iddia etmiyor.
+- Sözleşme testleri, lwIP/BTstack durum sınırını ve yeni arayüz metnini koruyacak şekilde güncellendi.
+
+Bu değişiklikler kaynak kodunda doğrulanan IRQ/run-loop veri erişimi kusurunu giderir ve fiziksel testte kalan aşamayı saptamak için iz bırakır. Bunlar tek başına Wi-Fi üzerinden fiziksel klavye çıktısının çalıştığını kanıtlamaz.
+
+## 6. Değişiklik kuralları
 
 - Yalnızca `fix/wifi-web-panel-and-hardware-validation` dalında çalış.
 - `main` dalına dokunma ve kullanıcı açıkça istemeden merge etme.
@@ -117,7 +127,7 @@ Bu nedenle rapor, olası riskleri kesinleşmiş kök neden gibi sunmaz. 2.5 numa
 - Bu rapordaki olası riskleri, ölçüm olmadan kesin kök neden diye sunma.
 - CI başarısını fiziksel Pico W doğrulaması olarak gösterme.
 
-## 6. Kaynaklar
+## 7. Kaynaklar
 
 - Pico SDK 2.3.1 release notes (BTstack güncellemesi ve CYW43 transport düzeltmesi): https://github.com/raspberrypi/pico-sdk/releases
 - Raspberry Pi Pico SDK networking documentation (threadsafe background ve IRQ callback bağlamı): https://www.raspberrypi.com/documentation/pico-sdk/networking.html
