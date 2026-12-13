@@ -10,18 +10,16 @@ pico_sdk_init()
 
 add_executable(pico_w_ble_hid
     main.c
-    web_server.c
-    dhcpserver.c
 )
 
 target_include_directories(pico_w_ble_hid PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}
 )
 
+# Keep CYW43 Bluetooth transport, but compile out Wi-Fi/TCP-IP networking.
 target_link_libraries(pico_w_ble_hid PRIVATE
     pico_stdlib
-    pico_sync
-    pico_cyw43_arch_lwip_threadsafe_background
+    pico_cyw43_arch_none
     pico_btstack_cyw43
     pico_btstack_ble
 )

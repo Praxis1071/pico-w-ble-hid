@@ -3,7 +3,6 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 TOOL = (ROOT / "picousb.py").read_text()
-WEB_SERVER = (ROOT / "firmware" / "web_server.c").read_text()
 
 
 class HostToolContractTests(unittest.TestCase):
@@ -31,7 +30,6 @@ class HostToolContractTests(unittest.TestCase):
         self.assertIn("supported_turkish", TOOL)
         self.assertIn('encode("utf-8")', TOOL)
         self.assertIn("len(payload) > 90", TOOL)
-        self.assertIn("X-Pico-Request", WEB_SERVER)
 
     def test_interactive_mode_accepts_plain_text_and_quoted_text(self):
         self.assertIn("ordinary input is treated as text", TOOL)
@@ -49,16 +47,6 @@ class HostToolContractTests(unittest.TestCase):
         self.assertIn("id -nG", TOOL)
         self.assertIn("stat -c '%A %U:%G %n' /dev/ttyACM0", TOOL)
         self.assertIn("do NOT use sudo", TOOL)
-
-    def test_ap_ipv4_is_configured_before_dhcp_and_http(self):
-        self.assertIn('#include "lwip/netif.h"', WEB_SERVER)
-        self.assertIn("netif_set_addr(&cyw43_state.netif[CYW43_ITF_AP]", WEB_SERVER)
-        self.assertIn("dhcp_server_init(&dhcp_server, &cyw43_state.netif[CYW43_ITF_AP]", WEB_SERVER)
-        self.assertIn("tcp_bind(http_listener, &gateway, 80)", WEB_SERVER)
-        self.assertLess(
-            WEB_SERVER.index("netif_set_addr(&cyw43_state.netif[CYW43_ITF_AP]"),
-            WEB_SERVER.index("dhcp_server_init(&dhcp_server")
-        )
 
     def test_no_shell_or_automatic_input(self):
         self.assertNotIn("subprocess", TOOL)
