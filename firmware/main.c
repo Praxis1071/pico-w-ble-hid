@@ -586,7 +586,7 @@ int main(void) {
     printf("Commands: TEXT <text>, KEY <name>, STATUS (Turkish Q layout)\n");
     printf("Example: TEXT Merhaba dunya\n");
     printf("Keys: ENTER, TAB, ESC, BACKSPACE, SPACE, UP, DOWN, LEFT, RIGHT, CTRL+L\n");
-    printf("Use Turkish Q layout on the target; keystrokes require encrypted BLE and HID subscription.\n");
+    printf("Input: USB CDC only. Use Turkish Q layout; BLE must be encrypted and HID notifications enabled.\n");
 
     setup_ble();
     btstack_run_loop_set_timer_handler(&service_timer, service_timer_handler);
