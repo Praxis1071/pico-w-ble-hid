@@ -41,7 +41,7 @@ Mevcut `web_server_command_complete(true)`, yerel kuyruk boşalıp TX durumu IDL
 
 ### 2.3. TX durum makinesi yeterince gözlemlenemiyor
 
-`request_hid_send_now()`, `CAN_SEND_NOW` olayı, press/release geçişleri ve ATT sonucu ayrıntılı loglanmıyor. Beklenmeyen durumda callback'in yanlış TX durumunda gelmesi veya kuyruk ilerlemesinin durması yeterince görünür değil.
+`request_hid_send_now()`, `CAN_SEND_NOW` olayı, press/release geçişleri ve ATT sonucu başlangıçta yeterince gözlemlenemiyordu. Bu dalda web komutu başına ilk callback bir kez, callback kayıt hataları ve ATT notify hataları ise hata durumunda loglanıyor; böylece uzun metinlerde USB CDC logları gereksiz yere doldurulmuyor.
 
 **Düzeltme stratejisi:** Her aşamada komut kimliği, kaynak, TX durumu, kuyruk uzunluğu, callback sonucu ve ATT hata kodunu kaydet. Hata koduna göre sınırlı ve güvenli retry uygula. Press ve release raporlarının ikisini de doğrula.
 
@@ -73,6 +73,7 @@ BTstack HIDS kaynak kodunda:
 - `ERROR_CODE_COMMAND_DISALLOWED`, callback'in zaten kayıtlı olduğu durumda görülebilir; tek başına gönderim başarısızlığı sayılmamalıdır.
 - `hids_device_send_input_report()` ve boot keyboard gönderim fonksiyonu, `att_server_notify()` sonucunu döndürür.
 - HIDS `CAN_SEND_NOW` olayı, kayıtlı callback üzerinden uygulamanın packet handler'ına iletilir.
+- BTstack API belgesi, can-send callback'inin istek fonksiyonu çağrısı sırasında bile tetiklenebileceğini ve `ERROR_CODE_COMMAND_DISALLOWED` sonucunun callback'in zaten kayıtlı olması anlamına geldiğini açıkça belirtiyor. Bu nedenle uygulama callback durumunu API çağrısından önce ayarlamalı ve bu dönüş kodunu bekleyen callback olarak ele almalıdır.
 
 Mevcut kod önceki düzeltmede COMMAND_DISALLOWED durumunu bekleyen callback olarak ele alıyor. Bu davranış korunmalı; yeni değişiklik bu düzeltmeyi geri almamalı.
 
@@ -122,5 +123,6 @@ Bu nedenle rapor, olası riskleri kesinleşmiş kök neden gibi sunmaz. 2.5 numa
 - Raspberry Pi Pico SDK networking documentation (threadsafe background ve IRQ callback bağlamı): https://www.raspberrypi.com/documentation/pico-sdk/networking.html
 - Pico SDK CYW43 architecture header: https://github.com/raspberrypi/pico-sdk/blob/master/src/rp2_common/pico_cyw43_arch/include/pico/cyw43_arch.h
 - BTstack HIDS device implementation: https://github.com/bluekitchen/btstack/blob/master/src/ble/gatt-service/hids_device.c
+- BTstack API reference (callback timing and return codes): https://bluekitchen-gmbh.com/btstack/develop/appendix/apis/
 - BTstack HOG keyboard demo: https://github.com/bluekitchen/btstack/blob/master/example/hog_keyboard_demo.c
 - Raspberry Pi Pico W connectivity documentation: https://pip-assets.raspberrypi.com/categories/686-raspberry-pi-pico-w/documents/RP-008257-DS-4-connecting-to-the-internet-with-pico-w.pdf
