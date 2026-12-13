@@ -6,8 +6,8 @@
  * BLE HOGP keyboard for Raspberry Pi Pico W (RP2040/CYW43439).
  * Uses Raspberry Pi Pico SDK + BTstack, including flash-backed bonding.
  *
- * Keyboard reports are user-triggered through USB CDC or the local Wi-Fi panel.
- * USB HID is not implemented; both control paths share the BLE HID queue.
+ * Keyboard reports are user-triggered through USB CDC only.
+ * USB HID is not implemented; keystrokes are sent over BLE HID.
  */
 
 #include <stdbool.h>
@@ -22,7 +22,6 @@
 #include "ble/gatt-service/battery_service_server.h"
 #include "ble/gatt-service/device_information_service_server.h"
 #include "pico_w_ble_hid.h"
-#include "web_server.h"
 
 #define DEVICE_NAME "PicoW BLE Keyboard"
 #define ADV_INTERVAL_MIN 0x0030
@@ -101,10 +100,7 @@ static uint8_t queue_count = 0;
 static char serial_line[SERIAL_LINE_MAX];
 static uint8_t serial_line_length = 0;
 static bool serial_line_overflow = false;
-static bool web_command_waiting_for_drain = false;
-static bool web_can_send_logged = false;
 static uint8_t tx_failures = 0;
-static bool tx_failed = false;
 
 static const uint8_t advertising_data[] = {
     0x02, BLUETOOTH_DATA_TYPE_FLAGS, 0x06,
@@ -132,7 +128,7 @@ static void clear_input_queue(void) {
 static void record_tx_failure(void) {
     if (++tx_failures >= 3) {
         clear_input_queue();
-        tx_failed = true;
+        printf("[HID] Queue cleared after repeated BLE transmit failures\\n");
     }
 }
 
@@ -371,61 +367,19 @@ static bool send_keyboard_report(uint8_t modifier, uint8_t keycode) {
 
 static void service_timer_handler(btstack_timer_source_t *timer) {
     (void)timer;
-    /* Publish a run-loop-owned snapshot; lwIP callbacks must not read BTstack state. */
-    web_server_set_hid_ready(hid_ready());
+    /* USB CDC is the only command input; BLE TX timing is serviced here. */
     for (unsigned i = 0; i < 32; i++) {
         int ch = stdio_getchar_timeout_us(0);
         if (ch == PICO_ERROR_TIMEOUT) break;
         serial_receive_char(ch);
     }
-
-    char web_command[SERIAL_LINE_MAX];
-    if (web_server_take_command(web_command, sizeof(web_command))) {
-        printf("[WEB] command received by BTstack run loop\n");
-        bool accepted = process_serial_command(web_command);
-        if (accepted) {
-            tx_failures = 0;
-            tx_failed = false;
-            web_can_send_logged = false;
-            web_command_waiting_for_drain = true;
-        } else {
-            web_command_waiting_for_drain = false;
-            web_server_command_complete(false);
-        }
-    }
-
-    if (!hid_ready()) {
-        clear_input_queue();
-    } else if (tx_state == TX_WAIT_RELEASE) {
+    if (!hid_ready()) clear_input_queue();
+    else if (tx_state == TX_WAIT_RELEASE) {
         if (hold_ticks > 0) hold_ticks--;
-        if (hold_ticks == 0) {
-            request_hid_send_now(TX_RELEASE_PENDING, TX_WAIT_RELEASE);
-        }
+        if (hold_ticks == 0) request_hid_send_now(TX_RELEASE_PENDING, TX_WAIT_RELEASE);
     } else if (tx_state == TX_IDLE && queue_count > 0) {
         request_hid_send_now(TX_PRESS_PENDING, TX_IDLE);
     }
-
-    if (tx_failed) {
-        if (web_command_waiting_for_drain) {
-            printf("[WEB] command failed: BLE TX retry limit reached\n");
-            web_server_command_complete(false);
-            web_command_waiting_for_drain = false;
-        }
-        tx_failed = false;
-    }
-
-    if (web_command_waiting_for_drain) {
-        if (!hid_ready()) {
-            printf("[WEB] command failed: BLE HID became not-ready\n");
-            web_server_command_complete(false);
-            web_command_waiting_for_drain = false;
-        } else if (queue_count == 0 && tx_state == TX_IDLE) {
-            printf("[WEB] command queue drained; all ATT reports accepted\n");
-            web_server_command_complete(true);
-            web_command_waiting_for_drain = false;
-        }
-    }
-
     btstack_run_loop_set_timer(&service_timer, 10);
     btstack_run_loop_add_timer(&service_timer);
 }
@@ -475,10 +429,6 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
             break;
 
         case HIDS_SUBEVENT_CAN_SEND_NOW:
-            if (web_command_waiting_for_drain && !web_can_send_logged) {
-                printf("[WEB] first CAN_SEND_NOW callback received\n");
-                web_can_send_logged = true;
-            }
             if (!hid_ready()) {
                 clear_input_queue();
                 break;
@@ -501,9 +451,11 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
                     tx_state = TX_IDLE;
                 } else {
                     record_tx_failure();
-                    if (!tx_failed) {
+                    if (queue_count > 0) {
                         tx_state = TX_WAIT_RELEASE;
                         hold_ticks = 0;
+                    } else {
+                        tx_state = TX_IDLE;
                     }
                 }
             }
@@ -635,10 +587,6 @@ int main(void) {
     printf("Example: TEXT Merhaba dunya\n");
     printf("Keys: ENTER, TAB, ESC, BACKSPACE, SPACE, UP, DOWN, LEFT, RIGHT, CTRL+L\n");
     printf("Use Turkish Q layout on the target; keystrokes require encrypted BLE and HID subscription.\n");
-
-    if (!web_server_init()) {
-        panic("Wi-Fi AP / HTTP server initialization failed");
-    }
 
     setup_ble();
     btstack_run_loop_set_timer_handler(&service_timer, service_timer_handler);

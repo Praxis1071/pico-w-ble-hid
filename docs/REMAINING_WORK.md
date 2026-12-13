@@ -1,40 +1,42 @@
-# Kalan işler ve doğrulama durumu
+# Kapsam ve doğrulama durumu
 
-Güncel durum: USB üzerinden BLE HID gönderimi ve diğer temel özellikler tamamlandı. **Tek açık sorun, Wi-Fi web panelinden gönderilen komutların BLE HID üzerinden hedef cihaza ulaşmaması.**
+## Karar
 
-## Tamamlananlar
+Wi-Fi üzerinden kontrol yolu projeden tamamen çıkarıldı. Projenin tek komut giriş kanalı USB CDC seri bağlantısıdır. BLE HID klavye çıkışı korunmuştur.
 
-- [x] Pico W BLE HID eşleştirme, şifreleme ve HID bildirimleri.
-- [x] USB CDC seri bağlantısı ve `picousb.py` komut gönderimi.
-- [x] USB üzerinden BLE HID tuş/metin gönderimi.
-- [x] Türkçe Q karakter eşlemeleri.
-- [x] Wi-Fi erişim noktası ve HTTP web paneline erişim.
-- [x] DHCP/AP ve HTTP istek işleme düzeltmeleri.
-- [x] Web isteklerinin sıralanması ve komut tamamlanma durumunun izlenmesi.
-- [x] USB ve Wi-Fi girişleri için ortak BLE HID komut kuyruğu.
-- [x] BTstack `ERROR_CODE_COMMAND_DISALLOWED` callback durumunun yanlış hata sayılmasına yönelik düzeltme.
-- [x] Firmware CI derlemesi ve mevcut otomatik testler.
+## Korunan özellikler
 
-## Tek açık sorun: Wi-Fi → BLE HID gönderimi
+- Pico W BLE HID klavye.
+- Bluetooth eşleştirme, bonding ve şifreli bağlantı.
+- HID input report ve boot keyboard report desteği.
+- USB CDC seri komut protokolü.
+- picousb.py interaktif terminali ve tek komut modu.
+- STATUS, TEXT ve izin listeli KEY komutları.
+- Türkçe Q karakter eşlemeleri ve sınırlı BLE TX kuyruğu.
+- Kullanıcı açıkça komut vermedikçe otomatik tuş gönderilmemesi.
 
-Web paneli açılıyor ve BLE HID hazır görünmesine rağmen panelden gönderilen metin/tuş komutu hedef cihaza yazılmıyor.
+## Tamamen kaldırılan Wi-Fi özellikleri
 
-İnceleme ve düzeltmeler bu soruna odaklanacak:
+- Pico W Wi-Fi erişim noktası ve SSID/parola yapılandırması.
+- DHCP sunucusu ve kiralama yönetimi.
+- lwIP/TCP-IP ağ yığını ve özel lwIP yapılandırması.
+- HTTP sunucusu, web paneli, API ve durum polling kodu.
+- Web komut posta kutusu ve Wi-Fi'ye özel firmware durum değişkenleri.
+- Wi-Fi'ye özel kaynak testleri ve dokümantasyon.
 
-- [ ] Web API'den gelen komutun firmware komut kuyruğuna doğru aktarıldığını doğrula.
-- [ ] Wi-Fi komutunun ortak BLE HID kuyruğuna eklenmesini ve TX durum makinesine ulaşmasını uçtan uca izle.
-- [ ] BLE can-send callback, kuyruk tüketimi ve komut tamamlanma ACK akışını Wi-Fi kaynaklı komutla doğrula.
-- [ ] Kök nedeni düzelt ve USB gönderim yolunda gerileme olmadığını otomatik testlerle koru.
-- [ ] Gerçek Pico W üzerinde Wi-Fi panelinden metin ve tuş gönderimini doğrula.
+## Mimari kısıt
+
+Pico W'nin CYW43 sürücüsü ve pico_btstack_cyw43 bağımlılığı Bluetooth donanım taşıması için gereklidir. Bu nedenle CYW43 Bluetooth desteği korunur; yalnızca ağ katmanı pico_cyw43_arch_none ile devre dışı bırakılır.
+
+## Doğrulama
+
+- Otomatik kaynak sözleşme testleri ve Python birim testleri çalıştırılmalı.
+- Pico SDK 2.3.1 ile Pico W firmware derlemesi yapılmalı.
+- Gerçek cihazda USB CDC → BLE HID metin/tuş gönderimi ve yeniden bağlantı kullanıcı tarafından test edilmelidir.
+- Otomatik test ve CI başarısı, fiziksel donanım testinin yerine geçmez.
 
 ## Çalışma kuralları
 
-- Yalnızca `fix/wifi-web-panel-and-hardware-validation` dalında çalış.
-- `main` dalına dokunma ve kullanıcı açıkça istemeden merge etme.
-- Çalışan USB → BLE HID yolunu bozma; Wi-Fi ve USB ortak altyapısını dikkatle koru.
-- Her değişiklikte ilgili regresyon testlerini ve firmware CI derlemesini kontrol et.
-- Sorun tamamen çözülmüş sayılmadan görevi kapatma.
-
-## İlgili issue
-
-- [Issue #3 — Wi-Fi web panelinden BLE HID gönderiminin düzeltilmesi](https://github.com/Praxis1071/pico-w-ble-hid/issues/3)
+- Yalnızca fix/wifi-web-panel-and-hardware-validation dalında çalış.
+- main dalına dokunma ve kullanıcı açıkça istemeden merge etme.
+- USB CDC ve BLE HID işlevlerini koru.
