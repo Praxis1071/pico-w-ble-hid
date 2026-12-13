@@ -51,7 +51,13 @@ Proje `pico_cyw43_arch_lwip_threadsafe_background` kullanıyor. Raspberry Pi bel
 
 **Düzeltme stratejisi:** lwIP callback'i yalnızca HTTP doğrulaması ve küçük bir komut mesajının güvenli posta kutusuna bırakılmasıyla sınırlı tut. BLE durum makinesi ve tüm BLE işlemleri BTstack/run-loop bağlamında yürüsün. Paylaşılan alanların sahipliğini ve kilit sınırlarını açıkça tanımla; IRQ bağlamında beklemeli kilitlenme veya uzun işlem yapma.
 
-### 2.5. Otomatik testler uçtan uca davranışı kanıtlamıyor
+### 2.5. lwIP IRQ bağlamı BLE durumunu doğrudan okuyordu
+
+İlk kaynak incelemesinde `web_server.c` içindeki HTTP callback'lerinin `firmware_hid_ready()` çağırdığı görüldü. Bu fonksiyon BTstack run-loop bağlamında değişen bağlantı, şifreleme ve HID abonelik değişkenlerini doğrudan okuyordu. lwIP callback'leri ise Pico SDK'nın `threadsafe_background` mimarisinde IRQ bağlamında çalışır. Bu, farklı yürütme bağlamları arasında kilitsiz BLE durum erişimiydi.
+
+**Düzeltme:** BLE hazır durumu artık BTstack servis döngüsünden `web_server_set_hid_ready()` ile yayımlanan `volatile` tek baytlık bir snapshot üzerinden okunuyor. HTTP POST callback'i artık BLE hazır durumuna göre erken karar vermiyor; komut BTstack run-loop'e aktarılıyor ve `process_serial_command()` gerçek durumu kendi bağlamında doğruluyor. Böylece lwIP callback'i BTstack'e ait mutable durum alanlarını doğrudan okumuyor.
+
+### 2.6. Otomatik testler uçtan uca davranışı kanıtlamıyor
 
 `tests/test_firmware_contract.py` kaynak metnindeki sözleşmeleri kontrol ediyor. HTTP isteğinden gerçek BTstack callback'ine kadar çalışan bir runtime entegrasyon testi değil.
 
@@ -88,18 +94,19 @@ Kaynak kodu tek başına, kullanıcının fiziksel cihazında hangi aşamanın b
 5. Press ve release ATT bildirimlerinin gerçek dönüş kodları.
 6. Aynı bağlantı açıkken Wi-Fi ve USB kaynaklı komutların karşılaştırmalı sonucu.
 
-Bu nedenle rapor, olası riskleri kesinleşmiş kök neden gibi sunmaz.
+Bu nedenle rapor, olası riskleri kesinleşmiş kök neden gibi sunmaz. 2.5 numaralı bağlamlar arası doğrudan BLE durumu okuma kusuru ise kaynak kodunda doğrulanmış ve bu dalda giderilmiştir.
 
 ## 4. Uygulanacak düzeltme stratejisi
 
-1. **Önce kanıt üret:** HTTP kabulü, mailbox, ortak kuyruk, callback, ATT notify ve kuyruk tüketimini komut kimliğiyle izle.
-2. **Bağlamları ayır:** HTTP/lwIP callback'inde BLE durum makinesi çalıştırma. HTTP callback yalnızca doğrulanmış komutu posta kutusuna bıraksın. BLE komut işleme tek bir run-loop bağlamında kalsın.
-3. **Tek TX sahibi kullan:** HID kuyruğu, TX durumu ve bağlantı durumu tek bağlamdan yönetilsin. Diğer bağlamlar mesaj/olay bıraksın.
-4. **Durum makinesini kesinleştir:** Her karakter için press → release sırası; callback kaydı ve notify dönüş kodu kontrolü; kopma/abonelik kaybında kuyruğu güvenli temizleme; sonsuz retry olmaması.
-5. **HTTP sonucunu düzelt:** 202 yalnızca komutun kabul edildiğini ifade etsin. İşlem sonucu, ilgili komut kimliğine ait gerçek firmware durumundan dönsün. Eski bir komutun sonucu yeni komuta karışmasın.
-6. **Regresyonları koru:** USB → BLE HID yolunu, Türkçe Q eşlemesini, kullanıcı onayı olmadan tuş gönderilmemesini ve tek komut/90 karakter sınırını koru.
-7. **Testleri katmanlandır:** HTTP/form parser, mailbox, TX state machine, firmware derlemesi ve gerçek donanım testlerini ayrı ayrı raporla.
-8. **Donanım doğrulaması:** Aynı BLE bağlantısı açıkken önce USB komutu, sonra Wi-Fi komutu gönder; seri loglardan her aşamayı karşılaştır. Bu test yapılmadan fiziksel çözüm tamamlandı denmeyecek.
+1. **Bağlamlar arası BLE durum erişimini kaldır:** HTTP callback'leri yalnızca BTstack run-loop tarafından yayımlanan snapshot'ı okusun; komut kabulü ve gerçek readiness doğrulaması BTstack bağlamında yapılsın.
+2. **Önce kanıt üret:** HTTP kabulü, mailbox, ortak kuyruk, callback, ATT notify ve kuyruk tüketimini komut kimliğiyle izle.
+3. **Bağlamları ayır:** HTTP/lwIP callback'inde BLE durum makinesi çalıştırma. HTTP callback yalnızca doğrulanmış komutu posta kutusuna bıraksın. BLE komut işleme tek bir run-loop bağlamında kalsın.
+4. **Tek TX sahibi kullan:** HID kuyruğu, TX durumu ve bağlantı durumu tek bağlamdan yönetilsin. Diğer bağlamlar mesaj/olay bıraksın.
+5. **Durum makinesini kesinleştir:** Her karakter için press → release sırası; callback kaydı ve notify dönüş kodu kontrolü; kopma/abonelik kaybında kuyruğu güvenli temizleme; sonsuz retry olmaması.
+6. **HTTP sonucunu düzelt:** 202 yalnızca komutun kabul edildiğini ifade etsin. İşlem sonucu, ilgili komut kimliğine ait gerçek firmware durumundan dönsün. Eski bir komutun sonucu yeni komuta karışmasın.
+7. **Regresyonları koru:** USB → BLE HID yolunu, Türkçe Q eşlemesini, kullanıcı onayı olmadan tuş gönderilmemesini ve tek komut/90 karakter sınırını koru.
+8. **Testleri katmanlandır:** HTTP/form parser, mailbox, TX state machine, firmware derlemesi ve gerçek donanım testlerini ayrı ayrı raporla.
+9. **Donanım doğrulaması:** Aynı BLE bağlantısı açıkken önce USB komutu, sonra Wi-Fi komutu gönder; seri loglardan her aşamayı karşılaştır. Bu test yapılmadan fiziksel çözüm tamamlandı denmeyecek.
 
 ## 5. Değişiklik kuralları
 
