@@ -114,6 +114,14 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("if (!tx_failed)", MAIN)
         self.assertIn("web_server_command_complete(false)", MAIN)
 
+    def test_lwip_callbacks_only_read_a_run_loop_owned_hid_snapshot(self):
+        self.assertIn("static volatile bool hid_ready_snapshot", WEB)
+        self.assertNotIn("firmware_hid_ready()", WEB)
+        self.assertIn("web_server_set_hid_ready(bool ready)", WEB)
+        self.assertIn("web_server_set_hid_ready(hid_ready())", MAIN)
+        self.assertIn("void web_server_set_hid_ready(bool ready);", (ROOT / "firmware" / "web_server.h").read_text())
+        self.assertIn("if (!hid_ready())", MAIN)
+
     def test_web_panel_serializes_all_http_requests(self):
         page = WEB.split("static const char page[]", 1)[1].split(
             "typedef struct", 1
