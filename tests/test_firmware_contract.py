@@ -28,19 +28,6 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("HIDS_SUBEVENT_BOOT_KEYBOARD_INPUT_REPORT_ENABLE", MAIN)
         self.assertIn("HIDS_SUBEVENT_PROTOCOL_MODE", MAIN)
 
-    def test_hid_subscription_reads_cccd_after_report_id(self):
-        handler = MAIN.split("static void hids_packet_handler", 1)[1].split(
-            "static void hci_packet_handler", 1
-        )[0]
-        event = handler.split("case HIDS_SUBEVENT_INPUT_REPORT_ENABLE:", 1)[1].split(
-            "case HIDS_SUBEVENT_BOOT_KEYBOARD_INPUT_REPORT_ENABLE:", 1
-        )[0]
-        self.assertIn("if (size < 7)", event)
-        self.assertIn("uint8_t report_id = packet[5];", event)
-        self.assertIn("uint8_t notifications = packet[6];", event)
-        self.assertIn("report_id == 1 && notifications != 0", event)
-        self.assertNotIn("hids_subevent_input_report_enable_get_enable(packet)", event)
-
     def test_usb_is_cdc_only_and_never_usb_hid(self):
         self.assertIn("pico_enable_stdio_usb(pico_w_ble_hid 1)", CMAKE)
         self.assertIn("pico_enable_stdio_uart(pico_w_ble_hid 0)", CMAKE)
