@@ -94,7 +94,7 @@ class FirmwareContractTests(unittest.TestCase):
 
     def test_hid_reports_are_checked_and_retried_before_queue_drain(self):
         sender = MAIN.split("static bool send_keyboard_report", 1)[1].split(
-            "bool firmware_hid_ready", 1
+            "static void service_timer_handler", 1
         )[0]
         self.assertIn("return status == ERROR_CODE_SUCCESS", sender)
         self.assertIn("request_hid_send_now", MAIN)
