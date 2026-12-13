@@ -1,77 +1,42 @@
-# Kalan işler ve doğrulama durumu
+# Kapsam ve doğrulama durumu
 
-Bu belge, `main` dalında çalışan temel USB CDC + BLE HID yolunu koruyarak ayrı bir geliştirme dalında tamamlanacak işleri takip eder.
+## Karar
 
-## Doğrulanmış çalışan özellikler
+Wi-Fi üzerinden kontrol yolu projeden tamamen çıkarıldı. Projenin tek komut giriş kanalı USB CDC seri bağlantısıdır. BLE HID klavye çıkışı korunmuştur.
 
-- [x] Pico W BLE HID klavye olarak eşleştirilebiliyor.
-- [x] BLE bağlantısı şifreli ve HID rapor bildirimleri etkin olduğunda komut kabul ediyor.
-- [x] USB CDC seri portu bilgisayarda görünüyor.
-- [x] `picousb.py` seri porta bağlanıp `STATUS`, `KEY` ve `TEXT` komutlarını gönderebiliyor.
-- [x] USB üzerinden gönderilen ASCII metin hedef bilgisayarda yazılıyor.
-- [x] Bağlantı/eşleştirme tek başına tuş göndermiyor.
-- [x] GitHub Actions firmware derlemesi ve mevcut otomatik kontroller başarılı.
+## Korunan özellikler
 
-## Açık işler
+- Pico W BLE HID klavye.
+- Bluetooth eşleştirme, bonding ve şifreli bağlantı.
+- HID input report ve boot keyboard report desteği.
+- USB CDC seri komut protokolü.
+- picousb.py interaktif terminali ve tek komut modu.
+- STATUS, TEXT ve izin listeli KEY komutları.
+- Türkçe Q karakter eşlemeleri ve sınırlı BLE TX kuyruğu.
+- Kullanıcı açıkça komut vermedikçe otomatik tuş gönderilmemesi.
 
-Kod incelemesinde bulunan sorunlar ve uygulanan düzeltmeler: [Wi-Fi / Web Paneli Teknik İncelemesi](WIFI_WEB_PANEL_ANALYSIS.md).
+## Tamamen kaldırılan Wi-Fi özellikleri
 
-### 1. DHCP ve AP ağ yapılandırması
+- Pico W Wi-Fi erişim noktası ve SSID/parola yapılandırması.
+- DHCP sunucusu ve kiralama yönetimi.
+- lwIP/TCP-IP ağ yığını ve özel lwIP yapılandırması.
+- HTTP sunucusu, web paneli, API ve durum polling kodu.
+- Web komut posta kutusu ve Wi-Fi'ye özel firmware durum değişkenleri.
+- Wi-Fi'ye özel kaynak testleri ve dokümantasyon.
 
-- [ ] Telefonun Pico W AP ağına bağlandığında beklenen DHCP adresini aldığını doğrula.
-- [x] DHCP sunucusunda UDP PCB oluşturma/bind ve yanıt gönderme hatalarını görünür hale getir.
-- [x] DHCP başlatma başarısızlığını ana firmware'e raporla.
-- [x] DHCP tekliflerini kısa süreli ayır; REQUEST yenilemelerini `ciaddr` ile de işle, RELEASE paketlerini karşıla ve DECLINE adreslerini geçici karantinaya al.
-- [x] Aynı istemci için yinelenen etkin IP kiralarını önle; süresi dolan kiraları temizle.
-- [ ] Telefon IP ve gateway bilgileriyle gerçek cihaz testini tamamla.
+## Mimari kısıt
 
-**Şu anki bulgu:** Telefon Wi-Fi erişim noktasına bağlanabiliyor. DHCP ile IP alıp almadığı henüz doğrulanmadı.
+Pico W'nin CYW43 sürücüsü ve pico_btstack_cyw43 bağımlılığı Bluetooth donanım taşıması için gereklidir. Bu nedenle CYW43 Bluetooth desteği korunur; yalnızca ağ katmanı pico_cyw43_arch_none ile devre dışı bırakılır.
 
-### 2. HTTP web paneline erişim
+## Doğrulama
 
-- [x] HTTP sunucusunun başlatılma, TCP bind/listen ve bağlantı kabulü aşamalarına tanı günlükleri ekle.
-- [ ] `http://192.168.4.1/` adresine telefondan erişim sorununu gerçek cihazda yeniden üret ve kök nedeni doğrula.
-- [x] HTTP istek tamponunu 1536 bayta çıkar; başlık, Content-Length, gövde ve pbuf kopyalama sınırlarını doğrula.
-- [x] Transfer-Encoding ve yinelenen/çelişkili başlıkları reddet; URLSearchParams tarafından gönderilen UTF-8 charset biçimini kabul et.
-- [x] Web komutlarını izin listesiyle doğrula ve USB/Web ortak komut kuyruğunu kritik bölümle koru.
-- [x] HTTP yanıtları için lwIP bellek havuzunu artır; TCP başlatma hatalarında PCB kaynaklarını temizle.
-- [x] TCP listener backlog özelliğini etkinleştir ve her kabul edilen bağlantıda backlog sayacını güncelle.
-- [ ] Panelin durum ve komut API uç noktalarını gerçek cihazda test et.
-- [x] İkinci panel parolasını kaldır; erişimi WPA2 korumalı AP ağıyla sınırla ve cross-site form gönderimlerine karşı özel istek başlığı doğrula.
+- Otomatik kaynak sözleşme testleri ve Python birim testleri çalıştırılmalı.
+- Pico SDK 2.3.1 ile Pico W firmware derlemesi yapılmalı.
+- Gerçek cihazda USB CDC → BLE HID metin/tuş gönderimi ve yeniden bağlantı kullanıcı tarafından test edilmelidir.
+- Otomatik test ve CI başarısı, fiziksel donanım testinin yerine geçmez.
 
-**Şu anki bulgu:** Kullanıcı önceki firmware ile paneli açabildi ancak doğru panel parolası erişimi reddediyordu. Yeni parolasız sürüm henüz Pico W üzerinde test edilmedi.
+## Çalışma kuralları
 
-### 3. Wi-Fi + BLE birlikte çalışma
-
-- [ ] Wi-Fi AP ve BLE HID aynı anda çalışırken bağlantı kararlılığını test et.
-- [ ] Web panelinden gönderilen komutların ortak BLE HID kuyruğuna ulaştığını doğrula.
-- [ ] Wi-Fi trafiği altında BLE gecikmesi, kopma ve yeniden bağlanmayı test et.
-- [ ] Uzun süreli donanım testi yap.
-
-**Şu anki bulgu:** Henüz gerçek Pico W üzerinde doğrulanmadı.
-
-### 4. Türkçe Q klavye desteği
-
-- [x] USB ve web girdilerinde UTF-8 metin alımını destekle.
-- [x] Türkçe Q fiziksel tuş eşlemelerini ve büyük/küçük Türkçe karakterleri ekle.
-- [x] Temel ASCII karakterlerini Türkçe Q düzenine göre eşle.
-- [x] USB ve web yollarında ortak firmware eşlemesini kullan.
-
-**Şu anki bulgu:** Kod desteği eklendi; gerçek Pico W ve hedef bilgisayarda kullanıcı testi bekleniyor.
-
-## Geliştirme ve birleştirme kuralı
-
-- Bu işler yalnızca `fix/wifi-web-panel-and-hardware-validation` dalında geliştirilecek.
-- `main` dalındaki çalışan USB CDC ve BLE HID davranışı gereksiz yere değiştirilmeyecek.
-- Her düzeltmede firmware derlemesi ve ilgili otomatik testler çalıştırılacak.
-- Wi-Fi/DHCP/HTTP ve Wi-Fi + BLE eşzamanlılığı için CI başarısı yeterli sayılmayacak; gerçek Pico W üzerinde test gereklidir.
-- Bütün açık işler çözüldükten ve donanım testleri kullanıcı tarafından doğrulandıktan sonra dal `main` ile birleştirilecek.
-
-## İlgili GitHub Issues
-
-- DHCP/AP yapılandırması: [Issue #1](https://github.com/Praxis1071/pico-w-ble-hid/issues/1)
-- HTTP web paneli: [Issue #2](https://github.com/Praxis1071/pico-w-ble-hid/issues/2)
-- Wi-Fi + BLE eşzamanlılığı: [Issue #3](https://github.com/Praxis1071/pico-w-ble-hid/issues/3)
-- Türkçe ve uluslararası klavye: [Issue #4](https://github.com/Praxis1071/pico-w-ble-hid/issues/4)
-
-> Issue numaraları oluşturma sırasına göre atanır; bağlantılar GitHub tarafından verilen gerçek numaralarla güncellenmelidir.
+- Yalnızca fix/wifi-web-panel-and-hardware-validation dalında çalış.
+- main dalına dokunma ve kullanıcı açıkça istemeden merge etme.
+- USB CDC ve BLE HID işlevlerini koru.

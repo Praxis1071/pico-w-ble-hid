@@ -1,45 +1,34 @@
 # Pico W BLE HID
 
-Raspberry Pi Pico W'yi **BLE HID klavyeye** dönüştüren, kullanıcı kontrollü bir projedir. Pico W, hedef bilgisayara yalnızca Bluetooth Low Energy üzerinden klavye girdisi gönderir.
+Raspberry Pi Pico W'yi **BLE HID klavyeye** dönüştüren, yalnızca kullanıcının açık komutlarıyla çalışan bir projedir. Pico W, hedef bilgisayara Bluetooth Low Energy üzerinden klavye girdisi gönderir.
 
-**USB HID yoktur.** USB bağlantısı yalnızca bilgisayardan Pico W'ye komut gönderen USB Serial (CDC) kanalıdır. Bilgisayardaki `picousb.py` aracı bu seri bağlantıyı yönetir.
+**USB HID yoktur.** USB bağlantısı yalnızca bilgisayardan Pico W'ye komut gönderen USB Serial (CDC) kanalıdır. Bilgisayardaki picousb.py aracı bu seri bağlantıyı yönetir.
 
-## Hedef mimari
+## Mimari
 
-İki kontrol yolu aynı BLE HID klavye çıkışını kullanır:
+~~~text
+Bilgisayar ── USB Serial (CDC) ── picousb.py ── Pico W ── BLE HID ── Hedef bilgisayar
+~~~
 
-1. **USB:** Bilgisayar → USB Serial (CDC) → `picousb.py` → Pico W → BLE HID → hedef bilgisayar.
-2. **Wi-Fi:** Telefon/bilgisayar → Pico W Wi-Fi erişim noktası → yerel web paneli → Pico W → BLE HID → hedef bilgisayar.
-
-USB üzerinden klavye emülasyonu yapılmaz. USB aracı ve Wi-Fi paneli aynı kontrollü BLE HID komut kuyruğunu kullanır.
+Pico W'nin CYW43 donanım sürücüsü Bluetooth taşıması için gereklidir. Wi-Fi erişim noktası, DHCP sunucusu, lwIP ağ yığını, HTTP sunucusu ve web paneli projede bulunmaz.
 
 ## Çalışma ilkeleri
 
-- BLE cihazı `PicoW BLE Keyboard` adıyla görünür.
+- BLE cihazı PicoW BLE Keyboard adıyla görünür.
 - İlk Bluetooth eşleştirmesini kullanıcı hedef bilgisayarda onaylar.
-- Tuşlar yalnızca USB Serial veya web panelinden açıkça gönderilen komutlarla tetiklenir.
+- Tuşlar yalnızca USB Serial üzerinden açıkça gönderilen komutlarla tetiklenir.
 - Bağlantı, eşleştirme veya yeniden bağlanma kendi başına tuş göndermez.
 - Gizli otomasyon, otomatik makro veya hedefte komut çalıştırma özelliği bulunmaz.
 - BLE bağlantısı şifreli değilse veya HID rapor kanalı hazır değilse tuş gönderilmez.
+- USB yalnızca CDC seri arayüzüdür; USB HID klavye arayüzü oluşturulmaz.
 
-## Mevcut durum
-
-### Çalışıyor ve donanımda doğrulandı
+## Donanımda doğrulanan temel özellikler
 
 - BLE HID eşleştirmesi ve şifreli bağlantı.
-- USB CDC seri bağlantısı ve `picousb.py` ile komut gönderimi.
-- `STATUS`, `KEY` ve `TEXT` komutları.
+- USB CDC seri bağlantısı ve picousb.py ile komut gönderimi.
+- STATUS, KEY ve TEXT komutları.
 - USB üzerinden gönderilen metnin hedef bilgisayarda yazılması.
-- Kullanıcı açıkça komut vermedikçe otomatik tuş gönderilmemesi.
-
-### Henüz çalışmıyor veya doğrulanmadı
-
-- Önceki firmware sürümünde telefon Pico W'nin `PicoW-BLE-HID` ağına bağlanabiliyor ancak web paneli açılmıyordu. Geliştirme dalında DHCP/HTTP düzeltmeleri yapıldı; yeni firmware henüz donanımda doğrulanmadı.
-- DHCP adres dağıtımı ve HTTP sunucusunun istemciden erişilebilirliği henüz doğrulanmadı.
-- Wi-Fi ve BLE'nin aynı anda kararlı çalışması gerçek donanımda test edilmedi.
-- Türkçe Q klavye düzenindeki `ç, ğ, ı, İ, ö, ş, ü` karakterleri ve temel ASCII metin desteklenir. Hedef bilgisayarın klavye düzeni Türkçe Q olmalıdır; diğer uluslararası düzenler desteklenmez.
-
-Geliştirme dalında kaynak testleri ve firmware derlemesi başarılıdır. CI başarısı, Wi-Fi panelinin veya Wi-Fi/BLE eşzamanlılığının donanımda çalıştığını kanıtlamaz. Kalan işler [takip belgesinde](docs/REMAINING_WORK.md) ve [GitHub Issues](https://github.com/Praxis1071/pico-w-ble-hid/issues) bölümünde izlenir.
+- Türkçe Q klavye düzeni için temel ASCII ve Türkçe karakter eşlemeleri.
 
 ## Gerekenler
 
@@ -53,55 +42,51 @@ Geliştirme dalında kaynak testleri ve firmware derlemesi başarılıdır. CI b
 1. Pico W'nin USB kablosunu bilgisayardan çıkar.
 2. Pico W üzerindeki **BOOTSEL** düğmesine basılı tut.
 3. Düğmeyi bırakmadan USB kablosunu bilgisayara tak.
-4. Bilgisayarda `RPI-RP2` adlı taşınabilir sürücü göründüğünde BOOTSEL düğmesini bırak.
-
-Sürücü görünmüyorsa veri aktarabilen başka bir USB kablosu dene.
+4. Bilgisayarda RPI-RP2 adlı taşınabilir sürücü göründüğünde BOOTSEL düğmesini bırak.
 
 ## 2. Depoyu indir ve firmware'i yükle
 
-```bash
+~~~bash
 git clone https://github.com/Praxis1071/pico-w-ble-hid.git
 cd pico-w-ble-hid
 git switch fix/wifi-web-panel-and-hardware-validation
 bash install.sh
-```
+~~~
 
-Script çalışırken Pico W BOOTSEL modunda ve bilgisayara bağlı olmalı. Gerekli derleme paketlerinin kurulması sorulursa onay ver. Script Pico SDK v2.3.1'i indirir, firmware'i derler ve UF2 dosyasını cihaza kopyalar.
+Script Pico SDK v2.3.1'i indirir, firmware'i derler ve UF2 dosyasını BOOTSEL sürücüsüne kopyalar. Pico W BOOTSEL modunda ve bilgisayara bağlı olmalıdır.
 
 ## 3. USB aracını kullan: picousb.py
 
-CachyOS/Arch Linux üzerinde bağımlılığı paket yöneticisiyle kur:
+CachyOS/Arch Linux üzerinde bağımlılığı kur:
 
-```bash
+~~~bash
 sudo pacman -S python-pyserial
-```
+~~~
 
-Diğer dağıtımlarda `pyserial` paketini sistem paket yöneticinle kur. Firmware kurulum scripti CachyOS/Arch ve Debian/Ubuntu üzerinde bu bağımlılığı otomatik kontrol eder ve eksikse kurar.
+İnteraktif terminal:
 
-**İnteraktif terminal:**
+~~~bash
+python3 picousb.py
+~~~
 
-```bash
-python picousb.py
-```
+Tek komut:
 
-**Tek komut:**
+~~~bash
+python3 picousb.py "Hello from Pico W"
+python3 picousb.py STATUS
+python3 picousb.py KEY ENTER
+~~~
 
-```bash
-python picousb.py "Hello from Pico W"
-python picousb.py STATUS
-python picousb.py KEY ENTER
-```
+Portu elle belirtebilirsin:
 
-Araç Pico W'nin USB seri portunu otomatik bulur. Birden fazla seri cihaz varsa seçim yaptırır. Portu elle belirtebilirsin:
+~~~bash
+python3 picousb.py --port /dev/ttyACM0
+python3 picousb.py --port /dev/ttyACM0 "Hello"
+~~~
 
-```bash
-python picousb.py --port /dev/ttyACM0
-python picousb.py --port /dev/ttyACM0 "Hello"
-```
+İnteraktif modda metni doğrudan yazıp Enter'a basabilirsin. Komutlar:
 
-İnteraktif modda metni doğrudan yazıp Enter'a basabilirsin; `TEXT` yazmak zorunlu değildir. Komutlar:
-
-```text
+~~~text
 Merhaba Pico W
 TEXT "Hello from Pico W"
 KEY ENTER
@@ -109,68 +94,53 @@ KEY CTRL+L
 STATUS
 HELP
 QUIT
-```
+~~~
 
-Tırnaklar metin sınırlarını belirtmek için isteğe bağlıdır. `TEXT` 1–90 karakter kabul eder; temel ASCII ve Türkçe Q üzerindeki `ç, ğ, ı, İ, ö, ş, ü` karakterleri desteklenir. Hedef bilgisayarın klavye düzenini **Türkçe Q** olarak ayarla. Araç desteklenmeyen karakterleri açıkça bildirir. Araç USB CDC kullanır; USB HID oluşturmaz ve bağlantı kurulduğunda otomatik tuş göndermez.
+TEXT 1–90 karakter kabul eder; temel ASCII ve Türkçe Q üzerindeki ç, ğ, ı, İ, ö, ş, ü karakterleri desteklenir. Hedef bilgisayarın klavye düzenini **Türkçe Q** olarak ayarla. Desteklenmeyen karakterler reddedilir.
 
-Linux seri port izni reddedilirse CachyOS/Arch üzerinde komutları **bu sırayla** çalıştır:
+Linux seri port izni reddedilirse CachyOS/Arch üzerinde komutları sırayla çalıştır:
 
-```bash
+~~~bash
 sudo usermod -aG uucp "$USER"
 newgrp uucp
 python3 picousb.py
-```
+~~~
 
-Önemli: Önce `usermod`, hemen ardından `newgrp uucp` çalıştırılmalı. `newgrp uucp` yeni bir kabuk açarak grup üyeliğini o terminalde etkinleştirir; aracı bu yeni kabuğun içinden başlat. Alternatif olarak masaüstü oturumundan tamamen çıkış yapıp tekrar giriş yapabilirsin. Aracı `sudo` ile çalıştırma.
+newgrp uucp yeni bir kabuk açar; aracı bu yeni kabukta başlat. Alternatif olarak masaüstü oturumundan çıkış yapıp tekrar giriş yapabilirsin. Aracı sudo ile çalıştırma.
 
 İzinleri kontrol etmek için:
 
-```bash
+~~~bash
 stat -c '%A %U:%G %n' /dev/ttyACM0
 id -nG
-```
-
-Beklenen cihaz sahibi/grubu `root:uucp`, kullanıcı grupları arasında da `uucp` olmalıdır. `picousb.py` aracını `sudo` ile çalıştırmak yerine kullanıcı/grup izinlerini düzelt.
+~~~
 
 ## 4. BLE eşleştirmesi
 
 1. Pico W yeniden başladıktan sonra hedef bilgisayarının Bluetooth ayarlarını aç.
 2. Cihaz listesinden **PicoW BLE Keyboard** öğesini bul.
 3. Eşleştirme isteğini bilgisayarından onayla.
-
-Tuş göndermek için USB Serial komutu veya web panelinde açık kullanıcı eylemi gerekir.
-
-## Wi-Fi web paneli
-
-Firmware başladıktan sonra telefonunu veya bilgisayarını şu ağa bağla:
-
-- **SSID:** `PicoW-BLE-HID`
-- **Wi-Fi WPA2 parolası:** `pico-w-setup`
-- **Panel adresi:** `http://192.168.4.1/`
-- **Panel parolası:** Yok; Wi-Fi WPA2 parolası tek erişim korumasıdır.
-
-**Güvenlik:** Panelde ikinci bir parola yoktur. WPA2 korumalı Wi-Fi ağına bağlanabilen herkes web panelinden açıkça komut gönderebilir. Ağ parolasını yalnızca güvendiğin kişilerle paylaş.
+4. picousb.py aracından STATUS komutuyla BLE durumunu kontrol et.
 
 ## Sorun giderme
 
-- **`RPI-RP2` görünmüyor:** BOOTSEL adımlarını tekrarla ve veri kablosu kullan.
+- **RPI-RP2 görünmüyor:** BOOTSEL adımlarını tekrarla ve veri kablosu kullan.
 - **Derleme başarısız:** Terminaldeki hata çıktısını destek isterken paylaş.
 - **Bluetooth listesinde görünmüyor:** Pico W'nin yükleme sonrası yeniden başladığını kontrol et.
-- **`picousb.py` pyserial bulamıyor:** CachyOS/Arch'ta `sudo pacman -S python-pyserial` çalıştır.
-- **Seri port açılamıyor:** CachyOS/Arch için kullanıcıyı `uucp` grubuna ekle ve yeni kabukta aracı çalıştır.
-- **Wi-Fi paneli açılmıyor:** İstemcinin aldığı IP adresini ve ağ geçidini not et; test ayrıntıları için [donanım testleri](docs/TESTING.md) belgesine bak.
+- **picousb.py pyserial bulamıyor:** CachyOS/Arch'ta sudo pacman -S python-pyserial çalıştır.
+- **Seri port açılamıyor:** Kullanıcıyı uucp grubuna ekle ve yeni kabukta aracı çalıştır.
 
 ## Güvenli kullanım
 
-Yalnızca kendi cihazlarında veya açıkça yetkilendirildiğin sistemlerde kullan. Kullanıcı açıkça komut vermedikçe tuş gönderilmemelidir. Web kontrol paneli yalnızca Pico W'nin WPA2 korumalı yerel erişim noktasından erişilebilir olmalıdır. Panel ayrıca parola istemez; ağa erişimi olan herkes komut gönderebilir.
+Yalnızca kendi cihazlarında veya açıkça yetkilendirildiğin sistemlerde kullan. Kullanıcı açıkça komut vermedikçe tuş gönderilmemelidir.
 
 ## Depo yapısı
 
-- `firmware/` — Pico W BLE HID firmware kaynakları.
-- `install.sh` — bağımlılık kontrolü, firmware derleme ve yükleme scripti.
-- `picousb.py` — bilgisayarda çalışan USB CDC terminali ve tek komut aracı.
-- `tests/` — kaynak sözleşme testleri.
-- `.github/workflows/` — otomatik derleme kontrolü.
-- `docs/` — mimari, donanım testleri ve kalan işler.
+- firmware/ — Pico W BLE HID firmware kaynakları.
+- install.sh — bağımlılık kontrolü, firmware derleme ve yükleme scripti.
+- picousb.py — USB CDC terminali ve tek komut aracı.
+- tests/ — kaynak sözleşme ve Python birim testleri.
+- .github/workflows/ — otomatik derleme kontrolü.
+- docs/ — mimari ve donanım test belgeleri.
 
 Lisans: GPL-3.0.
