@@ -90,7 +90,7 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("command_done", WEB)
         self.assertIn('\\"id\\":%lu', WEB)
         self.assertIn("s.id===accepted.id&&s.done", WEB)
-        self.assertIn("Komut BLE HID kuyruğuna eklendi.", WEB)
+        self.assertIn("hedefte yazılması ayrıca doğrulanmalıdır.", WEB)
 
     def test_hid_reports_are_checked_and_retried_before_queue_drain(self):
         sender = MAIN.split("static bool send_keyboard_report", 1)[1].split(
