@@ -130,6 +130,7 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("function serializedFetch(url,options)", page)
         self.assertIn("return serializedFetch('/api'", page)
         self.assertIn("serializedFetch('/status'", page)
+        self.assertLess(page.index("if(!r.ok){const detail=await r.text()"), page.index("const accepted=await r.json()"))
         self.assertNotIn("return fetch('/api'", page)
         self.assertNotIn("await fetch('/status'", page)
 
