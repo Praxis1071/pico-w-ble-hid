@@ -78,6 +78,10 @@ BTstack HIDS kaynak kodunda:
 
 Mevcut kod önceki düzeltmede COMMAND_DISALLOWED durumunu bekleyen callback olarak ele alıyor. Bu davranış korunmalı; yeni değişiklik bu düzeltmeyi geri almamalı.
 
+### 3.2. BTstack HIDS abonelik olayı alan sırası
+
+Pico SDK 2.3.1'in sabitlediği BTstack commit'i eb0bb8b5e içindeki btstack_event.h, HIDS_SUBEVENT_INPUT_REPORT_ENABLE için report_id alanını event[5], enable alanını event[6] konumundan okur. Firmware'deki hids_subevent_input_report_enable_get_enable(packet) erişicisi bu nedenle doğrudur. Bu erişiciyi hatalı kabul edip event düzenini değiştirmek çözüm değildir; bu dalda böyle bir değişiklik uygulanmayacaktır.
+
 ### 3.2. Pico SDK / CYW43 / lwIP
 
 - Depodaki kurulum belgesi Pico SDK 2.3.1 kullanıldığını belirtiyor.
