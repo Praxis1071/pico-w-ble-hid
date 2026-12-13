@@ -63,6 +63,15 @@ Proje `pico_cyw43_arch_lwip_threadsafe_background` kullanıyor. Raspberry Pi bel
 
 **Düzeltme stratejisi:** Form/HTTP ayrıştırma testleri, posta kutusu testleri ve TX durum makinesi testleri ekle. Firmware derlemesini ve statik testleri gerçek donanım testinden ayrı raporla.
 
+
+### 2.6. HIDS input-report abonelik olayında yanlış alan okunuyordu
+
+BTstack'in HIDS uygulaması HIDS_SUBEVENT_INPUT_REPORT_ENABLE olayını iki ek alanla üretir: packet[5] report ID, packet[6] ise CCCD bildirim değeridir. Firmware önceki sürümde tek değerli olay erişicisiyle enable okumaya çalışıyordu. Report ID sabit olarak 1 olduğu için bu okuma, CCCD kapalı olsa bile aboneliği etkin sanabilirdi. Sonuç olarak /status ve hid_ready() gerçekte bildirim aboneliği yokken BLE HID'i hazır gösterebilirdi.
+
+**Düzeltme:** Olay uzunluğu en az 7 bayt olarak doğrulanıyor; report ID packet[5], bildirim/CCCD değeri packet[6] konumundan okunuyor. Yalnızca report ID 1 ve sıfırdan farklı CCCD değeri, Report Protocol modunda giriş kanalını etkin kabul ediyor. Geçersiz/kısa olayda kuyruk güvenli biçimde temizleniyor. Seri log abonelik değerini açıkça yazıyor.
+
+Bu, hazır olma kontrolünde doğrulanmış ikinci kaynak kodu kusurudur. Gerçek hedefte Wi-Fi komutunun yazıldığını kanıtlamak için donanım testi hâlâ gereklidir.
+
 ## 3. Derin araştırma sonucu
 
 ### 3.1. BTstack HIDS API davranışı
