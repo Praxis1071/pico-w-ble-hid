@@ -128,7 +128,7 @@ static void clear_input_queue(void) {
 static void record_tx_failure(void) {
     if (++tx_failures >= 3) {
         clear_input_queue();
-        printf("[HID] Queue cleared after repeated BLE transmit failures\\n");
+        puts("[HID] Queue cleared after repeated BLE transmit failures");
     }
 }
 
