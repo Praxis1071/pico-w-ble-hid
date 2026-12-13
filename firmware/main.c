@@ -360,15 +360,15 @@ static bool send_keyboard_report(uint8_t modifier, uint8_t keycode) {
         status = hids_device_send_input_report(
             connection_handle, report, sizeof(report));
     }
+    printf("[HID] ATT notify result=0x%02x mode=%s\n", status,
+           protocol_mode == 0 ? "boot" : "report");
     return status == ERROR_CODE_SUCCESS;
-}
-
-bool firmware_hid_ready(void) {
-    return hid_ready();
 }
 
 static void service_timer_handler(btstack_timer_source_t *timer) {
     (void)timer;
+    /* Publish a run-loop-owned snapshot; lwIP callbacks must not read BTstack state. */
+    web_server_set_hid_ready(hid_ready());
     for (unsigned i = 0; i < 32; i++) {
         int ch = stdio_getchar_timeout_us(0);
         if (ch == PICO_ERROR_TIMEOUT) break;
@@ -467,6 +467,8 @@ static void hids_packet_handler(uint8_t packet_type, uint16_t channel,
             break;
 
         case HIDS_SUBEVENT_CAN_SEND_NOW:
+            printf("[HID] CAN_SEND_NOW state=%u queue=%u\n",
+                   (unsigned)tx_state, (unsigned)queue_count);
             if (!hid_ready()) {
                 clear_input_queue();
                 break;
