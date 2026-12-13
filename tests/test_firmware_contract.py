@@ -53,7 +53,7 @@ class FirmwareContractTests(unittest.TestCase):
         self.assertIn("ch == 'I' ? 0x0c",ascii_mapper)
 
     def test_ble_transmit_queue_and_retry_handling_are_preserved(self):
-        for item in ("request_hid_send_now","record_tx_failure","TX_PRESS_PENDING","TX_RELEASE_PENDING","hids_device_send_input_report","hids_device_send_boot_keyboard_input_report","btstack_run_loop_set_timer(&service_timer, 10)","queue_count == 0"):
+        for item in ("request_hid_send_now","record_tx_failure","TX_PRESS_PENDING","TX_RELEASE_PENDING","hids_device_send_input_report","hids_device_send_boot_keyboard_input_report","btstack_run_loop_set_timer(&service_timer, 10)","queue_count--"):
             self.assertIn(item,MAIN)
 
     def test_wifi_web_and_dhcp_are_not_compiled_or_referenced(self):
