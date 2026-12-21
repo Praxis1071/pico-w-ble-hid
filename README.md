@@ -143,4 +143,4 @@ Yalnızca kendi cihazlarında veya açıkça yetkilendirildiğin sistemlerde kul
 - .github/workflows/ — otomatik derleme kontrolü.
 - docs/ — mimari ve donanım test belgeleri.
 
-Lisans: GPL-3.0.
+Lisans: MIT
